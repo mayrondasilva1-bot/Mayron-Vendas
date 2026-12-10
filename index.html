@@ -372,7 +372,12 @@ button:active{transform:scale(.98)}
   position:fixed;inset:0;background:rgba(5,7,12,.84);backdrop-filter:blur(6px);
   display:grid;place-items:center;padding:16px;z-index:100;
 }
-.modal img{max-width:100%;max-height:85vh;border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.65)}
+.modal img{
+  max-width:100%;max-height:85vh;border-radius:14px;
+  box-shadow:0 16px 40px rgba(0,0,0,.65);
+  transition:transform .12s ease-out;
+  will-change:transform;
+}
 .modal-box{
   width:100%;max-width:460px;background:var(--card);border:1px solid var(--line);
   border-radius:20px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.65);
@@ -444,6 +449,17 @@ button:active{transform:scale(.98)}
   white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;
 }
 .toast.show{opacity:1}
+
+@media(min-width:769px){
+  main{max-width:min(1260px,95vw);padding:20px 22px 104px}
+  .sticky-inner{max-width:min(1260px,95vw)}
+  .tabs{flex-wrap:wrap;overflow-x:visible;gap:8px;padding:8px}
+  .tab{padding:10px 13px;font-size:12.5px}
+}
+@media(min-width:1080px){
+  .card{padding:22px 24px}
+  .preview{max-height:280px}
+}
 
 @media(max-width:640px){
   .grid,.grid-3,.toolbar,.kpi-strip,.kpi-strip-2{grid-template-columns:1fr}
@@ -1416,7 +1432,7 @@ button:active{transform:scale(.98)}
   </div>
 </div>
 
-<div id="imgModal" class="modal hidden" onclick="this.classList.add('hidden')">
+<div id="imgModal" class="modal hidden">
   <img id="imgModalSrc" src="" alt="Foto ampliada">
 </div>
 
@@ -1577,10 +1593,95 @@ async function copyTextSafe(txt, msg){
   catch{prompt('Copie o texto:',txt);}
 }
 
+let imgZoomScale = 1;
+let imgZoomTx = 0;
+let imgZoomTy = 0;
+
+function resetImageZoom(){
+  imgZoomScale = 1;
+  imgZoomTx = 0;
+  imgZoomTy = 0;
+  const img = $('imgModalSrc');
+  if(img){
+    img.style.transformOrigin = 'center center';
+    img.style.transform = '';
+  }
+}
+
+function applyImageZoomTransform(){
+  const img = $('imgModalSrc');
+  if(!img) return;
+  if(imgZoomScale <= 1.001){
+    resetImageZoom();
+    return;
+  }
+  img.style.transform = `translate(${imgZoomTx}px, ${imgZoomTy}px) scale(${imgZoomScale})`;
+}
+
+function closeImgModal(){
+  resetImageZoom();
+  const modal = $('imgModal');
+  if(modal) modal.classList.add('hidden');
+}
+
 function openImg(src){
   if(!src)return;
+  resetImageZoom();
   $('imgModalSrc').src=src;
   $('imgModal').classList.remove('hidden');
+}
+
+function bindImageModalZoom(){
+  const modal = $('imgModal');
+  const img = $('imgModalSrc');
+  if(!modal || !img || modal._zoomBound) return;
+  modal._zoomBound = true;
+
+  modal.addEventListener('click', (e)=>{
+    if(e.target !== img) closeImgModal();
+  });
+
+  img.addEventListener('click', (e)=>{
+    e.stopPropagation();
+  });
+
+  img.addEventListener('mouseleave', ()=>{
+    resetImageZoom();
+  });
+
+  img.addEventListener('wheel', (e)=>{
+    if(modal.classList.contains('hidden') || !img.src) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    const rect = img.getBoundingClientRect();
+    if(!rect.width || !rect.height) return;
+
+    const pointerX = e.clientX - rect.left;
+    const pointerY = e.clientY - rect.top;
+    const originX = Math.max(0, Math.min(100, (pointerX / rect.width) * 100));
+    const originY = Math.max(0, Math.min(100, (pointerY / rect.height) * 100));
+
+    const prevScale = imgZoomScale;
+    const step = e.deltaY < 0 ? 0.25 : -0.25;
+    const nextScale = Math.max(1, Math.min(4, +(prevScale + step).toFixed(2)));
+
+    if(nextScale <= 1){
+      resetImageZoom();
+      return;
+    }
+
+    const centerOffsetX = pointerX - rect.width / 2;
+    const centerOffsetY = pointerY - rect.height / 2;
+    const scaleDelta = nextScale - prevScale;
+
+    imgZoomTx = +(imgZoomTx - centerOffsetX * scaleDelta * 0.35).toFixed(1);
+    imgZoomTy = +(imgZoomTy - centerOffsetY * scaleDelta * 0.35).toFixed(1);
+    imgZoomScale = nextScale;
+
+    img.style.transformOrigin = `${originX.toFixed(1)}% ${originY.toFixed(1)}%`;
+    applyImageZoomTransform();
+  }, { passive: false });
 }
 
 function openDB(){
@@ -1830,9 +1931,10 @@ $('saveProduct').onclick=async()=>{
     pass:pass(),
     chosen:r.chosen,
     profit:r.profit,
-    updated:new Date().toISOString()
+    updated:new Date(getAdjustedNowMs()).toISOString()
   };
   if(editProdId) item.id=editProdId;
+  ensureRecordCloudId('catalog', item);
   const savedId = await req('catalog','readwrite',s=>s.put(item));
   item.id = item.id || savedId;
   await pushRecordToFirebase('catalog', item);
@@ -1936,7 +2038,7 @@ function renderCatalog(){
     const el=document.createElement('div');
     el.className='item-card';
     el.innerHTML=`
-      <div class="thumb" onclick="openImg('${x.photo||''}')">${x.photo?'<img src="'+x.photo+'">':'Sem foto'}</div>
+      <div class="thumb">${x.photo?'<img src="'+x.photo+'">':'Sem foto'}</div>
       <div class="item-body">
         <h3>${escHtml(x.name)} ${x.color?'· '+escHtml(x.color):''}</h3>
         <div class="stack-line">Código/SKU: <strong>${escHtml(x.sku)}</strong> · Categoria: <strong>${escHtml(x.category||'Geral')}</strong></div>
@@ -1961,6 +2063,10 @@ function renderCatalog(){
           <button type="button" class="danger-btn" onclick="deleteProdById(${x.id})">Excluir</button>
         </div>
       </div>`;
+    const thumbEl = el.querySelector('.thumb');
+    if(thumbEl && x.photo){
+      thumbEl.addEventListener('click', ()=>openImg(x.photo));
+    }
     $('catalogList').append(el);
   });
 }
@@ -1995,12 +2101,17 @@ function onPurchaseProductChange(){
   $('purPreviewBox').classList.remove('hidden');
   $('purPreviewBox').innerHTML=`
     <div class="cart-row">
-      <div class="cart-thumb" onclick="openImg('${p.photo||''}')">${p.photo?'<img src="'+p.photo+'">':'Foto'}</div>
+      <div class="cart-thumb">${p.photo?'<img src="'+p.photo+'">':'Foto'}</div>
       <div>
         <strong>${escHtml(p.name)}</strong> ${p.color?'('+escHtml(p.color)+')':''}<br>
         <span class="note">SKU: ${escHtml(p.sku)} · Categoria: ${escHtml(p.category)}</span>
       </div>
     </div>`;
+  const purThumb = $('purPreviewBox').querySelector('.cart-thumb');
+  if(purThumb && p.photo){
+    purThumb.style.cursor = 'pointer';
+    purThumb.addEventListener('click', ()=>openImg(p.photo));
+  }
   calcPurchasePreview();
 }
 
@@ -2044,8 +2155,9 @@ $('savePurchase').onclick=async()=>{
     orderDate,
     arrivalDate,
     tracking,
-    created:new Date().toISOString()
+    created:new Date(getAdjustedNowMs()).toISOString()
   };
+  ensureRecordCloudId('purchases', purRec);
   const addedId = await req('purchases','readwrite',s=>s.add(purRec));
   purRec.id = addedId;
   await pushRecordToFirebase('purchases', purRec);
@@ -2067,6 +2179,7 @@ async function markPurchaseArrived(id){
   if(!canAccessTab('purchases')) return alert('Você não tem permissão para esta aba.');
   const p=purchases.find(x=>x.id===id);if(!p)return;
   p.arrivalDate=todayStr();
+  ensureRecordCloudId('purchases', p);
   await req('purchases','readwrite',s=>s.put(p));
   await pushRecordToFirebase('purchases', p);
   await refreshAll();
@@ -2116,7 +2229,7 @@ function renderPurchases(){
     const el=document.createElement('div');
     el.className='item-card';
     el.innerHTML=`
-      <div class="thumb" onclick="openImg('${prod?.photo||''}')">${prod?.photo?'<img src="'+prod.photo+'">':'Sem foto'}</div>
+      <div class="thumb">${prod?.photo?'<img src="'+prod.photo+'">':'Sem foto'}</div>
       <div class="item-body">
         <h3>${prod?escHtml(prod.name):'Produto removido'} ${prod?.color?'· '+escHtml(prod.color):''}</h3>
         <div class="stack-line">Quantidade comprada: <strong>${p.qty} un.</strong> · Custo unit.: <strong>${fmt(p.unitCost)}</strong> (Total: ${fmt(p.qty*p.unitCost)})</div>
@@ -2131,6 +2244,10 @@ function renderPurchases(){
           <button type="button" class="danger-btn" onclick="deletePurchase(${p.id})">Excluir Compra</button>
         </div>
       </div>`;
+    const thumbEl = el.querySelector('.thumb');
+    if(thumbEl && prod?.photo){
+      thumbEl.addEventListener('click', ()=>openImg(prod.photo));
+    }
     $('purchaseList').append(el);
   });
 }
@@ -2225,7 +2342,7 @@ function renderStock(){
     const el=document.createElement('div');
     el.className='item-card';
     el.innerHTML=`
-      <div class="thumb" onclick="openImg('${prod.photo||''}')">${prod.photo?'<img src="'+prod.photo+'">':'Sem foto'}</div>
+      <div class="thumb">${prod.photo?'<img src="'+prod.photo+'">':'Sem foto'}</div>
       <div class="item-body">
         <h3>${escHtml(prod.name)} ${prod.color?'· '+escHtml(prod.color):''}</h3>
         <div class="stack-line">SKU: <strong>${escHtml(prod.sku)}</strong> · Categoria: <strong>${escHtml(prod.category||'Geral')}</strong></div>
@@ -2239,6 +2356,10 @@ function renderStock(){
         </div>
         ${(st.inStock>0 && canAccessTab('sales'))?`<div class="card-actions"><button type="button" class="copy-btn" onclick="quickSellProduct(${prod.id})">Vender este item</button></div>`:''}
       </div>`;
+    const thumbEl = el.querySelector('.thumb');
+    if(thumbEl && prod.photo){
+      thumbEl.addEventListener('click', ()=>openImg(prod.photo));
+    }
     $('stockList').append(el);
   });
 }
@@ -2355,6 +2476,14 @@ function renderSaleCart(){
           </div>
         </div>`;
     }).join('');
+    $('saleCartList').querySelectorAll('.cart-row').forEach((rowEl, idx)=>{
+      const thumb = rowEl.querySelector('.cart-thumb');
+      const photo = saleCart[idx]?.photo || '';
+      if(thumb && photo){
+        thumb.style.cursor = 'pointer';
+        thumb.addEventListener('click', ()=>openImg(photo));
+      }
+    });
   }
 
   const sub=getPreviewSubtotal();
@@ -2478,8 +2607,9 @@ $('saveSale').onclick=async()=>{
     deliveryStatus:isPickup?'delivered':'pending',
     deliveredAt:isPickup?nowLocalDateTimeStr():'',
     deliveryNote:isPickup?'Retirado no local pelo cliente':'',
-    created:new Date().toISOString()
+    created:new Date(getAdjustedNowMs()).toISOString()
   };
+  ensureRecordCloudId('sales', saleRec);
   const addedId = await req('sales','readwrite',s=>s.add(saleRec));
   saleRec.id = addedId;
   await pushRecordToFirebase('sales', saleRec);
@@ -2508,6 +2638,7 @@ async function cancelSale(id){
   const s=sales.find(x=>x.id===id);if(!s)return;
   if(!confirm('Cancelar o pedido de "'+s.client+'"? Os itens voltarão automaticamente para o estoque e o pedido sairá da aba de Entregas.')) return;
   s.status='cancelled';
+  ensureRecordCloudId('sales', s);
   await req('sales','readwrite',st=>st.put(s));
   await pushRecordToFirebase('sales', s);
   await refreshAll();
@@ -2574,7 +2705,7 @@ function renderSales(){
     const el=document.createElement('div');
     el.className='item-card';
     el.innerHTML=`
-      <div class="thumb" onclick="openImg('${firstPhoto}')">${firstPhoto?'<img src="'+firstPhoto+'">':'Pedido'}</div>
+      <div class="thumb">${firstPhoto?'<img src="'+firstPhoto+'">':'Pedido'}</div>
       <div class="item-body">
         <h3>${escHtml(s.client)} · <span class="note">${formatDateBR(s.date)}</span></h3>
         <div class="stack-line">${itemsHtml}</div>
@@ -2592,6 +2723,10 @@ function renderSales(){
           <button type="button" class="danger-btn" onclick="deleteSale(${s.id})">Excluir Registro</button>
         </div>
       </div>`;
+    const thumbEl = el.querySelector('.thumb');
+    if(thumbEl && firstPhoto){
+      thumbEl.addEventListener('click', ()=>openImg(firstPhoto));
+    }
     $('salesList').append(el);
   });
 }
@@ -2627,6 +2762,7 @@ $('confirmDeliveryBtn').onclick=async()=>{
   s.deliveryStatus='delivered';
   s.deliveredAt=$('delivModalDateTime').value || nowLocalDateTimeStr();
   s.deliveryNote=$('delivModalNote').value.trim();
+  ensureRecordCloudId('sales', s);
   await req('sales','readwrite',st=>st.put(s));
   await pushRecordToFirebase('sales', s);
   closeDeliveryModal();
@@ -2641,6 +2777,7 @@ async function revertDeliveryToPending(saleId){
   if(!confirm('Voltar a entrega de "'+s.client+'" para Pendente?'))return;
   s.deliveryStatus='pending';
   s.deliveredAt='';
+  ensureRecordCloudId('sales', s);
   await req('sales','readwrite',st=>st.put(s));
   await pushRecordToFirebase('sales', s);
   await refreshAll();
@@ -2684,15 +2821,16 @@ function renderDeliveries(){
   $('deliveriesList').innerHTML='';
   filtered.forEach(s=>{
     const isDelivered=(s.deliveryStatus==='delivered');
-    const itemsHtml=(s.items||[]).map((it,idx)=>{
+    const itemsList=s.items||[];
+    const itemsHtml=itemsList.map((it,idx)=>{
       const prod=catalog.find(c=>Number(c.id)===Number(it.productId));
       const photo=it.photo || prod?.photo || '';
       const desc=it.notes || prod?.notes || '';
       const unitVal=Number(it.unitPrice)||0;
       const lineTotal=unitVal*(Number(it.qty)||1);
       return `
-        <div class="deliv-item-row">
-          <div class="deliv-item-thumb" onclick="openImg('${photo}')">${photo?'<img src="'+photo+'">':'Sem foto'}</div>
+        <div class="deliv-item-row" data-deliv-idx="${idx}">
+          <div class="deliv-item-thumb">${photo?'<img src="'+photo+'">':'Sem foto'}</div>
           <div>
             <div class="deliv-item-title">${it.qty}x ${escHtml(it.name)} ${it.color?'· '+escHtml(it.color):''}</div>
             ${desc ? `
@@ -2743,6 +2881,14 @@ function renderDeliveries(){
         }
       </div>
     `;
+    itemsList.forEach((it,idx)=>{
+      const prod=catalog.find(c=>Number(c.id)===Number(it.productId));
+      const photo=it.photo || prod?.photo || '';
+      const rowThumb=card.querySelector(`.deliv-item-row[data-deliv-idx="${idx}"] .deliv-item-thumb`);
+      if(rowThumb && photo){
+        rowThumb.addEventListener('click', ()=>openImg(photo));
+      }
+    });
     $('deliveriesList').append(card);
   });
 }
@@ -2938,7 +3084,7 @@ $('exportAll').onclick=async()=>{
   if(!canAccessTab('dashboard')) return alert('Você não tem permissão para esta aba.');
   const payload={
     version:7,
-    exportedAt:new Date().toISOString(),
+    exportedAt:new Date(getAdjustedNowMs()).toISOString(),
     catalog,
     purchases,
     sales
@@ -2949,7 +3095,7 @@ $('exportAll').onclick=async()=>{
   a.download='backup_completo_mayron_vendas.json';
   a.click();
   URL.revokeObjectURL(a.href);
-  const now=new Date().toLocaleString('pt-BR');
+  const now=formatManausDateTime(getAdjustedNowMs());
   localStorage.setItem('mayron_erp_backup',now);
   $('backupInfo').textContent='Último backup exportado em: '+now;
   await appendAuditLog('Painel & Backup','update','Exportou o arquivo de backup completo (JSON) do sistema.',`Operador: ${getCurrentActor()}`);
@@ -2965,7 +3111,7 @@ $('importAllFile').onchange=async e=>{
     const data=JSON.parse(await e.target.files[0].text());
     if(Array.isArray(data)){
       for(const x of data){
-        await req('catalog','readwrite',s=>s.add({
+        const rec = {
           sku:'IMP-'+Math.floor(Math.random()*9000+1000),
           name:x.name||'Produto',
           color:'',
@@ -2983,15 +3129,29 @@ $('importAllFile').onchange=async e=>{
           pass:x.pass||'no',
           chosen:x.chosen||0,
           profit:x.result?.profit||0,
-          updated:x.updated||new Date().toISOString()
-        }));
+          updated:x.updated||new Date(getAdjustedNowMs()).toISOString()
+        };
+        ensureRecordCloudId('catalog', rec);
+        const id = await req('catalog','readwrite',s=>s.add(rec));
+        rec.id = id;
+        await pushRecordToFirebase('catalog', rec);
       }
     }else if(data && typeof data==='object'){
-      for(const c of (data.catalog||[])) await req('catalog','readwrite',s=>s.put(c));
-      for(const p of (data.purchases||[])) await req('purchases','readwrite',s=>s.put(p));
+      for(const c of (data.catalog||[])){
+        ensureRecordCloudId('catalog', c);
+        await req('catalog','readwrite',s=>s.put(c));
+        await pushRecordToFirebase('catalog', c);
+      }
+      for(const p of (data.purchases||[])){
+        ensureRecordCloudId('purchases', p);
+        await req('purchases','readwrite',s=>s.put(p));
+        await pushRecordToFirebase('purchases', p);
+      }
       for(const sl of (data.sales||[])){
         if(!sl.deliveryStatus) sl.deliveryStatus='pending';
+        ensureRecordCloudId('sales', sl);
         await req('sales','readwrite',s=>s.put(sl));
+        await pushRecordToFirebase('sales', sl);
       }
     }else{
       throw Error('Formato inválido');
@@ -3300,7 +3460,7 @@ $('pCategorySelect').addEventListener('change', ()=>{
   }
 });
 
-/* ==================== FIREBASE REALTIME & LOGS IMUTÁVEIS ==================== */
+/* ==================== FIREBASE REALTIME, MANAUS TIMEZONE & IDs ÚNICOS ==================== */
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDWQzyN4ovbDWnA5RSJ7dBih8ojHeOxjiU",
   authDomain: "mayron-vendas.firebaseapp.com",
@@ -3311,6 +3471,50 @@ const FIREBASE_CONFIG = {
   appId: "1:565802969631:web:ac67ffd2ce436d7c5a032a",
   measurementId: "G-XPVDYSXN0G"
 };
+
+const MANAUS_TIMEZONE = 'America/Manaus';
+let serverTimeOffsetMs = 0;
+
+function getAdjustedNowMs(){
+  return Date.now() + (Number.isFinite(serverTimeOffsetMs) ? serverTimeOffsetMs : 0);
+}
+
+function formatManausDateTime(input){
+  const ms = typeof input === 'number' ? input : (input instanceof Date ? input.getTime() : Date.parse(String(input || '')));
+  if(!Number.isFinite(ms)) return '—';
+  const d = new Date(ms);
+  const parts = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: MANAUS_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false
+  }).formatToParts(d);
+  const map = Object.fromEntries(parts.filter(p => p.type !== 'literal').map(p => [p.type, p.value]));
+  return `${map.day}/${map.month}/${map.year} às ${map.hour}:${map.minute}:${map.second}`;
+}
+
+function generateRandomId(prefix){
+  const p = String(prefix || 'ID').toUpperCase();
+  const ts = getAdjustedNowMs().toString(36).toUpperCase();
+  const rand = Math.random().toString(36).slice(2, 8).toUpperCase();
+  return `${p}-${ts}-${rand}`;
+}
+
+function generateAccountId(){
+  return generateRandomId('USR');
+}
+
+function ensureRecordCloudId(storeName, record){
+  if(!record || typeof record !== 'object') return '';
+  if(record.cloudId && String(record.cloudId).trim() !== '') return String(record.cloudId).trim();
+  const prefix = storeName === 'catalog' ? 'PRD' : (storeName === 'purchases' ? 'PUR' : (storeName === 'sales' ? 'SAL' : 'REC'));
+  record.cloudId = generateRandomId(prefix);
+  return record.cloudId;
+}
 
 const ACTOR_STORAGE_KEY = 'mayron_vendas_actor_name';
 let auditLogs = [];
@@ -3346,21 +3550,46 @@ function saveLocalAuditLogs(){
   }catch{}
 }
 
+let _lastLogOrderKey = 0;
+
+function nextAuditOrderKey(){
+  const nowMs = getAdjustedNowMs();
+  const baseKey = nowMs > _lastLogOrderKey ? nowMs : (_lastLogOrderKey + 1);
+  _lastLogOrderKey = baseKey;
+  return baseKey;
+}
+
+function resolveAuditSortKey(entry){
+  if(!entry || typeof entry !== 'object') return 0;
+  const parsedTs = entry.timestamp ? Date.parse(entry.timestamp) : NaN;
+  const rawOrder = Number(entry.orderKey);
+  if(Number.isFinite(rawOrder) && rawOrder > 0){
+    if(Number.isFinite(parsedTs) && parsedTs > 0 && Math.abs(parsedTs - rawOrder) > 60000){
+      return parsedTs;
+    }
+    return rawOrder;
+  }
+  return Number.isFinite(parsedTs) && parsedTs > 0 ? parsedTs : 0;
+}
+
 async function appendAuditLog(category, actionType, description, details){
-  const nowIso = new Date().toISOString();
+  const nowMs = getAdjustedNowMs();
+  const nowIso = new Date(nowMs).toISOString();
+  const orderKey = nextAuditOrderKey();
   const entry = {
-    id: 'LOG-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    id: 'LOG-' + orderKey + '-' + Math.random().toString(36).slice(2, 6),
     actor: getCurrentActor(),
     actorEmail: activeSession?.email || '',
+    actorId: activeSession?.accountId || '',
     category: category || 'Sistema',
     actionType: actionType || 'update',
     description: description || 'Alteração registrada no sistema.',
     details: details || '',
     timestamp: nowIso,
-    orderKey: Date.now()
+    orderKey
   };
 
-  auditLogs.unshift(entry);
+  auditLogs = [entry, ...auditLogs].sort((a,b) => resolveAuditSortKey(b) - resolveAuditSortKey(a));
   saveLocalAuditLogs();
 
   if(fbDb && fbConnected){
@@ -3373,11 +3602,7 @@ async function appendAuditLog(category, actionType, description, details){
 }
 
 function formatAuditDateTime(isoStr){
-  if(!isoStr) return '—';
-  const d = new Date(isoStr);
-  if(Number.isNaN(d.getTime())) return isoStr;
-  const pad = n => String(n).padStart(2, '0');
-  return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} às ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  return formatManausDateTime(isoStr);
 }
 
 function actionBadgeHtml(actionType){
@@ -3413,9 +3638,10 @@ function renderAuditLogs(){
       return hay.includes(q);
     })
     .sort((a, b) => {
-      const ka = Number(a.orderKey) || Date.parse(a.timestamp) || 0;
-      const kb = Number(b.orderKey) || Date.parse(b.timestamp) || 0;
-      return kb - ka;
+      const ka = resolveAuditSortKey(a);
+      const kb = resolveAuditSortKey(b);
+      if(kb !== ka) return kb - ka;
+      return String(b.timestamp || '').localeCompare(String(a.timestamp || ''));
     });
 
   if(!ordered.length){
@@ -3481,7 +3707,12 @@ function startFirebaseListeners(){
     if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
     fbDb = firebase.database();
     fbConnected = true;
-    if(stEl) stEl.textContent = '🟢 Firebase Realtime conectado';
+    if(stEl) stEl.textContent = '🟢 Firebase Realtime conectado (Manaus - AM)';
+
+    fbDb.ref('.info/serverTimeOffset').on('value', (snap) => {
+      const offsetVal = Number(snap.val());
+      serverTimeOffsetMs = Number.isFinite(offsetVal) ? offsetVal : 0;
+    });
 
     ['catalog','purchases','sales'].forEach(storeName => {
       fbDb.ref('mayron_vendas/' + storeName).on('value', async (snap) => {
@@ -3490,6 +3721,7 @@ function startFirebaseListeners(){
         const rows = Object.values(val);
         for(const row of rows){
           if(row && row.id !== undefined){
+            ensureRecordCloudId(storeName, row);
             await req(storeName, 'readwrite', s => s.put(row));
           }
         }
@@ -3505,7 +3737,7 @@ function startFirebaseListeners(){
       [...remoteLogs, ...auditLogs].forEach(l => {
         if(l && l.id) mergedMap.set(l.id, l);
       });
-      auditLogs = [...mergedMap.values()].sort((a,b) => (Number(b.orderKey)||0) - (Number(a.orderKey)||0));
+      auditLogs = [...mergedMap.values()].sort((a,b) => resolveAuditSortKey(b) - resolveAuditSortKey(a));
       saveLocalAuditLogs();
       renderAuditLogs();
     });
@@ -3529,7 +3761,8 @@ function startFirebaseListeners(){
 async function pushRecordToFirebase(storeName, record){
   if(fbDb && fbConnected && record && record.id !== undefined){
     try{
-      await fbDb.ref('mayron_vendas/' + storeName + '/' + record.id).set(record);
+      const cloudKey = ensureRecordCloudId(storeName, record);
+      await fbDb.ref('mayron_vendas/' + storeName + '/' + cloudKey).set(record);
     }catch{}
   }
 }
@@ -3537,342 +3770,162 @@ async function pushRecordToFirebase(storeName, record){
 async function removeRecordFromFirebase(storeName, id){
   if(fbDb && fbConnected && id !== undefined){
     try{
+      const localList = storeName === 'catalog' ? catalog : (storeName === 'purchases' ? purchases : sales);
+      const found = (localList || []).find(item => Number(item.id) === Number(id));
+      const cloudKey = found?.cloudId;
+      if(cloudKey){
+        await fbDb.ref('mayron_vendas/' + storeName + '/' + cloudKey).remove();
+      }
       await fbDb.ref('mayron_vendas/' + storeName + '/' + id).remove();
     }catch{}
   }
 }
 
-/* ==================== HOOKS DE AUDITORIA ==================== */
-const _origSaveProductClick = $('saveProduct').onclick;
-$('saveProduct').onclick = async function(){
-  const wasEditing = !!editProdId;
-  const skuInput = ($('pSku').value.trim().toUpperCase() || 'SKU');
-  const nameInput = ($('pName').value.trim() || 'Produto');
-  const chosenVal = fmt(v('chosen'));
-  await _origSaveProductClick.apply(this, arguments);
-  if(wasEditing){
-    await appendAuditLog(
-      'Precificações & Catálogo',
-      'update',
-      `Editou a precificação/produto "${nameInput}" (SKU: ${skuInput}) para o preço de venda ${chosenVal}.`,
-      `Ação executada por ${getCurrentActor()} na aba Precificações & Catálogo.`
-    );
-  }else{
-    await appendAuditLog(
-      'Precificações & Catálogo',
-      'create',
-      `Adicionou novo produto "${nameInput}" (SKU: ${skuInput}) com preço de venda em ${chosenVal}.`,
-      `Ação executada por ${getCurrentActor()} na aba Precificações & Catálogo.`
-    );
-  }
-};
-
-const _origDeleteProduct = deleteProduct;
-deleteProduct = async function(id, name){
-  const prod = catalog.find(x => Number(x.id) === Number(id));
-  const skuTxt = prod?.sku ? ` (SKU: ${prod.sku})` : '';
-  const beforeCount = catalog.length;
-  await _origDeleteProduct.apply(this, arguments);
-  if(catalog.length < beforeCount){
-    await appendAuditLog(
-      'Precificações & Catálogo',
-      'delete',
-      `Excluiu do catálogo o produto "${prod?.name || name || 'Produto'}"${skuTxt}.`,
-      `Ação executada por ${getCurrentActor()} na aba Precificações & Catálogo.`
-    );
-  }
-};
-
-const _origSavePurchaseClick = $('savePurchase').onclick;
-$('savePurchase').onclick = async function(){
-  const prodId = Number($('purProduct').value);
-  const prod = catalog.find(c => Number(c.id) === prodId);
-  const qty = Math.max(1, Math.floor(v('purQty')));
-  const unitCost = v('purUnitCost');
-  const arrived = !!$('purArrivalDate').value.trim();
-  const beforeLen = purchases.length;
-  await _origSavePurchaseClick.apply(this, arguments);
-  if(purchases.length > beforeLen){
-    await appendAuditLog(
-      'Compras & Estoque',
-      'create',
-      `Registrou compra de ${qty}x "${prod?.name || 'Item'}"${prod?.sku?' (SKU: '+prod.sku+')':''} a ${fmt(unitCost)}/un. (${arrived?'entrou direto no estoque':'em trânsito'}).`,
-      `Ação executada por ${getCurrentActor()} na aba Compras.`
-    );
-  }
-};
-
-const _origMarkPurchaseArrived = markPurchaseArrived;
-markPurchaseArrived = async function(id){
-  const p = purchases.find(x => x.id === id);
-  const prod = p ? catalog.find(c => Number(c.id) === Number(p.productId)) : null;
-  await _origMarkPurchaseArrived.apply(this, arguments);
-  if(p){
-    await appendAuditLog(
-      'Estoque',
-      'update',
-      `Confirmou chegada de ${p.qty}x "${prod?.name || 'Item'}"${prod?.sku?' (SKU: '+prod.sku+')':''} no estoque.`,
-      `Ação executada por ${getCurrentActor()} na aba Compras/Estoque.`
-    );
-  }
-};
-
-const _origDeletePurchase = deletePurchase;
-deletePurchase = async function(id){
-  const p = purchases.find(x => x.id === id);
-  const prod = p ? catalog.find(c => Number(c.id) === Number(p.productId)) : null;
-  const beforeLen = purchases.length;
-  await _origDeletePurchase.apply(this, arguments);
-  if(purchases.length < beforeLen){
-    await appendAuditLog(
-      'Compras',
-      'delete',
-      `Excluiu o registro de compra de ${p?.qty||1}x "${prod?.name || 'Item'}"${prod?.sku?' (SKU: '+prod.sku+')':''}.`,
-      `Ação executada por ${getCurrentActor()} na aba Compras.`
-    );
-  }
-};
-
-const _origSaveSaleClick = $('saveSale').onclick;
-$('saveSale').onclick = async function(){
-  const clientName = ($('saleClient').value.trim() || 'Cliente Balcão / WhatsApp');
-  const payMethod = $('salePayMethod').value;
-  const beforeLen = sales.length;
-  await _origSaveSaleClick.apply(this, arguments);
-  if(sales.length > beforeLen){
-    const createdSale = sales[sales.length - 1];
-    const itemsResumo = (createdSale?.items || []).map(i => `${i.qty}x ${i.name}${i.sku?' ['+i.sku+']':''}`).join(', ') || 'itens do pedido';
-    await appendAuditLog(
-      'Vendas',
-      'create',
-      `Registrou venda para "${clientName}" (${itemsResumo}) no valor de ${fmt(createdSale?.receivedTotal||0)} via ${payMethod}.`,
-      `Ação executada por ${getCurrentActor()} na aba Vendas.`
-    );
-  }
-};
-
-const _origConfirmDeliveryClick = $('confirmDeliveryBtn').onclick;
-$('confirmDeliveryBtn').onclick = async function(){
-  const targetId = currentDeliverySaleId;
-  const saleObj = sales.find(x => x.id === targetId);
-  await _origConfirmDeliveryClick.apply(this, arguments);
-  if(saleObj){
-    const itemsResumo = (saleObj.items || []).map(i => `${i.qty}x ${i.name}`).join(', ') || 'pedido';
-    await appendAuditLog(
-      'Entregas',
-      'deliver',
-      `Marcou como entregue (${itemsResumo}) do cliente "${saleObj.client}".`,
-      `Ação executada por ${getCurrentActor()} na aba Entregas.`
-    );
-  }
-};
-
-const _origCancelSale = cancelSale;
-cancelSale = async function(id){
-  const s = sales.find(x => x.id === id);
-  const wasCancelled = s?.status === 'cancelled';
-  await _origCancelSale.apply(this, arguments);
-  const afterS = sales.find(x => x.id === id);
-  if(s && !wasCancelled && afterS?.status === 'cancelled'){
-    const itemsResumo = (s.items || []).map(i => `${i.qty}x ${i.name}`).join(', ') || 'pedido';
-    await appendAuditLog(
-      'Vendas',
-      'delete',
-      `Cancelou a venda de "${s.client}" (${itemsResumo}) e devolveu os itens ao estoque.`,
-      `Ação executada por ${getCurrentActor()} na aba Vendas.`
-    );
-  }
-};
-
-const _origDeleteSale = deleteSale;
-deleteSale = async function(id){
-  const s = sales.find(x => x.id === id);
-  const beforeLen = sales.length;
-  await _origDeleteSale.apply(this, arguments);
-  if(sales.length < beforeLen){
-    await appendAuditLog(
-      'Vendas',
-      'delete',
-      `Excluiu definitivamente o registro de venda do cliente "${s?.client || 'Cliente'}".`,
-      `Ação executada por ${getCurrentActor()} na aba Vendas.`
-    );
-  }
-};
-
-/* ==================== CONTROLE DE ACESSO, DONO, PERMISSÕES E FUNCIONÁRIOS ==================== */
-const ACCOUNTS_LOCAL_KEY = 'mayron_vendas_accounts_v2';
-const SESSION_PERSISTENT_KEY = 'mayron_vendas_session_v2';
-const SESSION_VOLATILE_KEY = 'mayron_vendas_session_temp_v2';
-const FAILED_LOGIN_KEY = 'mayron_vendas_login_attempts_v2';
-const FAILED_RESET_KEY = 'mayron_vendas_reset_attempts_v2';
+/* ==================== AUTENTICAÇÃO, PERMISSÕES E FUNCIONÁRIOS ==================== */
+const ACCOUNTS_LOCAL_KEY = 'mayron_vendas_accounts_v1';
+const SESSION_LOCAL_KEY = 'mayron_vendas_session_v1';
+const SESSION_TEMP_KEY  = 'mayron_vendas_session_temp_v1';
+const OWNER_EMAIL_CANONICAL = 'mayron.dasilva.05@gmail.com';
+const OWNER_FULL_NAME = 'Mayron Viturino da Silva';
+const OWNER_PHONE_DEFAULT = '(92) 98428-1938';
 
 let accountsCache = [];
 let activeSession = null;
 
 function toFirstAndLastName(fullName){
   const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
-  if(parts.length === 0) return 'Mayron Silva';
+  if(!parts.length) return 'Usuário';
   if(parts.length === 1) return parts[0];
   return parts[0] + ' ' + parts[parts.length - 1];
 }
 
-function formatPhoneInput(inputEl){
-  const digits = String(inputEl.value || '').replace(/\D/g, '').slice(0, 11);
-  if(digits.length <= 2){
-    inputEl.value = digits ? '(' + digits : '';
-    return;
-  }
-  const ddd = digits.slice(0, 2);
-  const rest = digits.slice(2);
-  if(rest.length <= 5){
-    inputEl.value = `(${ddd}) ${rest}`;
-  }else{
-    inputEl.value = `(${ddd}) ${rest.slice(0, 5)}-${rest.slice(5, 9)}`;
-  }
+function formatPhoneInput(input){
+  let d = String(input.value || '').replace(/\D/g, '').slice(0, 11);
+  if(d.length === 0){ input.value = ''; return; }
+  if(d.length <= 2){ input.value = '(' + d; return; }
+  if(d.length <= 7){ input.value = '(' + d.slice(0,2) + ') ' + d.slice(2); return; }
+  input.value = '(' + d.slice(0,2) + ') ' + d.slice(2,7) + '-' + d.slice(7);
 }
 
-function isValidBrazilianMobilePhone(phoneStr){
-  const digits = String(phoneStr || '').replace(/\D/g, '');
-  return /^\d{2}9\d{8}$/.test(digits);
-}
-
-function normalizePhoneDigits(phoneStr){
-  return String(phoneStr || '').replace(/\D/g, '');
+function isValidBrMobilePhone(val){
+  const d = String(val || '').replace(/\D/g, '');
+  return d.length === 11 && d[2] === '9';
 }
 
 function evaluatePasswordStrength(pwd){
   const s = String(pwd || '');
-  if(s.length < 6) return { label: 'Fraca (mínimo 6 caracteres)', cls: 'c-bad' };
+  if(!s) return { label: 'Força da senha: aguarde digitação', color: 'muted' };
   let score = 0;
   if(s.length >= 6) score++;
   if(s.length >= 8) score++;
   if(/[A-Z]/.test(s) && /[a-z]/.test(s)) score++;
   if(/\d/.test(s)) score++;
   if(/[^A-Za-z0-9]/.test(s)) score++;
-  if(score >= 4) return { label: 'Forte', cls: 'c-good' };
-  if(score >= 2) return { label: 'Média', cls: 'c-warn' };
-  return { label: 'Básica (adicione letras maiúsculas, números ou símbolos)', cls: 'c-warn' };
+
+  if(score <= 2) return { label: 'Força da senha: Fraca (use letras, números ou símbolo)', color: 'c-bad' };
+  if(score <= 3) return { label: 'Força da senha: Média', color: 'c-warn' };
+  return { label: 'Força da senha: Forte', color: 'c-good' };
 }
 
 function updatePasswordStrengthUI(){
   const el = $('signupStrengthMsg');
-  if(!el) return;
-  const res = evaluatePasswordStrength($('signupPassword')?.value || '');
-  el.textContent = 'Força da senha: ' + res.label;
-  el.className = 'auth-strength ' + res.cls;
+  const inp = $('signupPassword');
+  if(!el || !inp) return;
+  const res = evaluatePasswordStrength(inp.value);
+  el.textContent = res.label;
+  el.className = 'auth-strength ' + res.color;
 }
 
-async function hashPasswordSalted(password, salt){
-  const enc = new TextEncoder();
-  const data = enc.encode(String(salt) + ':' + String(password));
-  if(window.crypto && window.crypto.subtle){
-    const digest = await window.crypto.subtle.digest('SHA-256', data);
-    const bytes = Array.from(new Uint8Array(digest));
-    return bytes.map(b => b.toString(16).padStart(2, '0')).join('');
-  }
-  let h = 2166136261;
-  const str = String(salt) + ':' + String(password);
+function hashPasswordSimple(pwd){
+  const str = 'mv_salt_2026::' + String(pwd || '');
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
   for(let i=0;i<str.length;i++){
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
+    const ch = str.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= (ch + i);
+    h2 = Math.imul(h2, 0x85ebca6b);
   }
-  return 'fnv1a_' + (h >>> 0).toString(16);
-}
-
-function isOwnerAccountRecord(acc){
-  if(!acc) return false;
-  if(acc.role === 'owner') return true;
-  if(String(acc.email || '').toLowerCase() === 'mayronviturinodasilva1@gmail.com') return true;
-  return isOwnerNameMatch(acc.fullName || acc.displayName || '');
+  return (h1 >>> 0).toString(16).padStart(8,'0') + (h2 >>> 0).toString(16).padStart(8,'0');
 }
 
 function normalizeAccountsWithOwnerProtection(list){
-  const arr = Array.isArray(list) ? [...list] : [];
-  let hasOwner = arr.some(isOwnerAccountRecord);
-  if(!hasOwner && arr.length === 1){
-    arr[0] = { ...arr[0], role: 'owner' };
-    hasOwner = true;
+  const arr = Array.isArray(list) ? list.filter(Boolean).map(a=>({...a})) : [];
+  let owner = arr.find(a => a.role === 'owner' || String(a.email||'').toLowerCase() === OWNER_EMAIL_CANONICAL);
+  if(!owner){
+    owner = {
+      accountId: generateAccountId(),
+      fullName: OWNER_FULL_NAME,
+      displayName: toFirstAndLastName(OWNER_FULL_NAME),
+      email: OWNER_EMAIL_CANONICAL,
+      birthDate: '',
+      phone: OWNER_PHONE_DEFAULT,
+      passwordHash: hashPasswordSimple('Mayron@2026'),
+      role: 'owner',
+      status: 'approved',
+      allowedTabs: [...ALL_TAB_KEYS],
+      createdAt: new Date(getAdjustedNowMs()).toISOString()
+    };
+    arr.unshift(owner);
+  }else{
+    if(!owner.accountId) owner.accountId = generateAccountId();
+    owner.role = 'owner';
+    owner.status = 'approved';
+    owner.fullName = owner.fullName || OWNER_FULL_NAME;
+    owner.displayName = toFirstAndLastName(owner.fullName);
+    owner.allowedTabs = [...ALL_TAB_KEYS];
   }
-  return arr.map(acc => {
-    if(isOwnerAccountRecord(acc)){
-      return {
-        ...acc,
-        role: 'owner',
-        status: 'approved',
-        allowedTabs: [...ALL_TAB_KEYS]
-      };
-    }
-    return acc;
+  return arr.map(a=>{
+    if(!a.accountId) a.accountId = generateAccountId();
+    return a;
   });
 }
 
-function loadLocalAccounts(){
+function loadAccountsFromStorage(){
   try{
     const raw = localStorage.getItem(ACCOUNTS_LOCAL_KEY);
-    const arr = raw ? JSON.parse(raw) : [];
-    accountsCache = normalizeAccountsWithOwnerProtection(Array.isArray(arr) ? arr : []);
+    const parsed = raw ? JSON.parse(raw) : [];
+    accountsCache = normalizeAccountsWithOwnerProtection(parsed);
   }catch{
-    accountsCache = [];
+    accountsCache = normalizeAccountsWithOwnerProtection([]);
   }
+  try{ localStorage.setItem(ACCOUNTS_LOCAL_KEY, JSON.stringify(accountsCache)); }catch{}
 }
 
-async function saveAccounts(list){
-  accountsCache = normalizeAccountsWithOwnerProtection(Array.isArray(list) ? list : []);
-  try{
-    localStorage.setItem(ACCOUNTS_LOCAL_KEY, JSON.stringify(accountsCache));
-  }catch{}
+async function saveAccountsToStorage(){
+  accountsCache = normalizeAccountsWithOwnerProtection(accountsCache);
+  try{ localStorage.setItem(ACCOUNTS_LOCAL_KEY, JSON.stringify(accountsCache)); }catch{}
   if(fbDb && fbConnected){
     try{
       const mapObj = {};
       accountsCache.forEach(acc => {
-        const key = encodeURIComponent(String(acc.email || '').toLowerCase().replace(/\./g, '_dot_'));
-        mapObj[key] = acc;
+        const key = (acc.accountId || acc.email || '').replace(/[.#$/[\]]/g, '_');
+        if(key) mapObj[key] = acc;
       });
       await fbDb.ref('mayron_vendas/accounts').set(mapObj);
     }catch{}
   }
 }
 
-function getCurrentUserAccount(){
-  if(!activeSession || !activeSession.email) return null;
-  return accountsCache.find(a => String(a.email || '').toLowerCase() === String(activeSession.email).toLowerCase()) || null;
-}
-
-function getAllowedTabsForAccount(acc){
-  if(!acc) return [];
-  if(isOwnerAccountRecord(acc)){
-    return [...ALL_TAB_KEYS];
+function setAuthMode(mode){
+  $('modeLoginBtn').classList.toggle('active', mode === 'login');
+  $('modeSignupBtn').classList.toggle('active', mode === 'signup');
+  $('loginForm').classList.toggle('hidden', mode !== 'login');
+  $('signupForm').classList.toggle('hidden', mode !== 'signup');
+  $('forgotForm').classList.toggle('hidden', mode !== 'forgot');
+  if(mode === 'login'){
+    $('authSubtitle').textContent = 'Faça login para acessar o sistema ou crie sua conta para solicitar autorização de uso.';
+  }else if(mode === 'signup'){
+    $('authSubtitle').textContent = 'Preencha seus dados. Após cadastrar, aguarde a autorização do administrador.';
+    $('signupBannerMsg').classList.add('hidden');
+  }else{
+    $('authSubtitle').textContent = 'Confirme seu e-mail, data de nascimento e contato cadastrados para redefinir sua senha.';
   }
-  if(acc.status !== 'approved') return [];
-  if(acc.role === 'full'){
-    return [...ALL_TAB_KEYS];
-  }
-  const tabs = Array.isArray(acc.allowedTabs) ? acc.allowedTabs.filter(k => ALL_TAB_KEYS.includes(k)) : [];
-  return tabs;
 }
 
-function getAllowedTabsForCurrentUser(){
-  const acc = getCurrentUserAccount();
-  if(acc) return getAllowedTabsForAccount(acc);
-  if(activeSession && (activeSession.role === 'owner' || isOwnerAccountRecord(activeSession))){
-    return [...ALL_TAB_KEYS];
-  }
-  if(activeSession && Array.isArray(activeSession.allowedTabs)) return activeSession.allowedTabs;
-  return [];
-}
-
-function canAccessTab(tabKey){
-  return getAllowedTabsForCurrentUser().includes(tabKey);
-}
-
-function roleLabel(role){
-  if(role === 'owner') return 'Dono';
-  if(role === 'full') return 'Acesso Total';
-  return 'Funcionário';
-}
-
-function showAuthBanner(boxId, msg, isInfo){
-  const el = $(boxId);
+function showLoginBanner(msg, isInfo){
+  const el = $('loginBannerMsg');
   if(!el) return;
   if(!msg){
     el.classList.add('hidden');
@@ -3881,450 +3934,356 @@ function showAuthBanner(boxId, msg, isInfo){
   }
   el.textContent = msg;
   el.className = 'auth-status-banner' + (isInfo ? ' info' : '');
-  el.classList.remove('hidden');
 }
 
-function syncNavigationPermissions(){
+function applySessionToUI(sessionObj){
+  activeSession = sessionObj || null;
+  if(!activeSession){
+    document.body.classList.add('auth-locked');
+    $('authGate').classList.remove('hidden');
+    return;
+  }
+  document.body.classList.remove('auth-locked');
+  $('authGate').classList.add('hidden');
+
+  const shortName = toFirstAndLastName(activeSession.displayName || activeSession.fullName || 'Usuário');
+  $('sessionUserDisplay').textContent = shortName;
+  $('sessionRoleBadge').textContent = activeSession.role === 'owner' ? 'Dono' : (activeSession.role === 'full' ? 'Acesso Total' : 'Funcionário');
+  updateActorBadgeUI();
+
+  const canManagePerm = canManagePermissions();
+  const canManageEmp  = canManageEmployees();
+  $('tabBtnPermissions').classList.toggle('hidden', !canManagePerm);
+  $('tabBtnEmployees').classList.toggle('hidden', !canManageEmp);
+
   const allowed = getAllowedTabsForCurrentUser();
-  document.querySelectorAll('#navTabs .tab').forEach(btn => {
-    const t = btn.dataset.tab;
-    btn.classList.toggle('hidden', !allowed.includes(t));
+  document.querySelectorAll('#navTabs .tab').forEach(btn=>{
+    const tk = btn.dataset.tab;
+    if(tk === 'permissions') btn.classList.toggle('hidden', !canManagePerm);
+    else if(tk === 'employees') btn.classList.toggle('hidden', !canManageEmp);
+    else btn.classList.toggle('hidden', !allowed.includes(tk));
   });
 
-  if(allowed.length > 0 && !allowed.includes(currentActiveTab)){
-    activateTab(allowed[0]);
-  }else{
-    ALL_TAB_KEYS.forEach(t => {
-      const sec = $('tab-' + t);
-      if(sec) sec.classList.toggle('hidden', t !== currentActiveTab || !allowed.includes(t));
-    });
-    $('stickyBar').classList.toggle('hidden', currentActiveTab !== 'calc' || !allowed.includes('calc'));
+  if(!allowed.includes(currentActiveTab)){
+    currentActiveTab = allowed[0] || 'calc';
   }
+  activateTab(currentActiveTab);
+}
+
+function getFreshAccountForActiveSession(){
+  if(!activeSession) return null;
+  return accountsCache.find(a =>
+    (activeSession.accountId && a.accountId === activeSession.accountId) ||
+    String(a.email||'').toLowerCase() === String(activeSession.email||'').toLowerCase()
+  ) || null;
 }
 
 function enforceActiveSessionAccess(){
-  if(!activeSession || !activeSession.email) return;
-  if(activeSession.role === 'owner' || isOwnerAccountRecord(activeSession)){
-    activeSession.role = 'owner';
-    activeSession.allowedTabs = [...ALL_TAB_KEYS];
-    activeSession.displayName = toFirstAndLastName(activeSession.fullName || activeSession.displayName || activeSession.email);
-    applySessionUI();
+  if(!activeSession) return;
+  const fresh = getFreshAccountForActiveSession();
+  if(!fresh || fresh.status === 'removed' || fresh.status === 'rejected'){
+    clearStoredSessions();
+    applySessionToUI(null);
+    showLoginBanner('Seu acesso foi removido ou negado pelo administrador.', false);
     return;
   }
-  if(!accountsCache.length) return;
-  const acc = getCurrentUserAccount();
-  if(acc && isOwnerAccountRecord(acc)){
-    activeSession.role = 'owner';
-    activeSession.allowedTabs = [...ALL_TAB_KEYS];
-    activeSession.displayName = toFirstAndLastName(acc.fullName || acc.displayName || acc.email);
-    applySessionUI();
+  if(fresh.status !== 'approved'){
+    clearStoredSessions();
+    applySessionToUI(null);
+    showLoginBanner('Sua conta ainda está aguardando aprovação do administrador.', true);
     return;
   }
-  if(!acc || acc.status !== 'approved'){
-    activeSession = null;
-    try{
-      localStorage.removeItem(SESSION_PERSISTENT_KEY);
-      sessionStorage.removeItem(SESSION_VOLATILE_KEY);
-    }catch{}
-    applySessionUI();
-    setAuthMode('login');
-    showAuthBanner('loginBannerMsg', 'Seu acesso ao sistema foi revogado ou removido pelo administrador.', false);
-    return;
-  }
-  activeSession.role = acc.role || 'custom';
-  activeSession.allowedTabs = getAllowedTabsForAccount(acc);
-  activeSession.displayName = toFirstAndLastName(acc.fullName || acc.displayName || acc.email);
-  applySessionUI();
-}
-
-function syncAuthLockState(){
-  const isAuthenticated = !!(activeSession && activeSession.email);
-  if(!isAuthenticated){
-    document.body.classList.add('auth-locked');
-    $('authGate')?.classList.remove('hidden');
-  }else{
-    document.body.classList.remove('auth-locked');
-    $('authGate')?.classList.add('hidden');
-    syncNavigationPermissions();
-  }
-}
-
-function setAuthMode(mode){
-  const isLogin = mode === 'login';
-  const isSignup = mode === 'signup';
-  const isForgot = mode === 'forgot';
-  $('loginForm')?.classList.toggle('hidden', !isLogin);
-  $('signupForm')?.classList.toggle('hidden', !isSignup);
-  $('forgotForm')?.classList.toggle('hidden', !isForgot);
-  $('modeLoginBtn')?.classList.toggle('active', isLogin || isForgot);
-  $('modeSignupBtn')?.classList.toggle('active', isSignup);
-  showAuthBanner('loginBannerMsg', '');
-  showAuthBanner('signupBannerMsg', '');
-
-  if($('authSubtitle')){
-    if(isSignup) $('authSubtitle').textContent = 'Preencha seus dados. Após criar a conta, o acesso aguarda autorização do Dono.';
-    else if(isForgot) $('authSubtitle').textContent = 'Confirme seus dados cadastrados para definir uma nova senha.';
-    else $('authSubtitle').textContent = 'Faça login para acessar o sistema ou crie sua conta para solicitar autorização de uso.';
-  }
-  initPasswordEyeButtons();
-}
-
-function applySessionUI(){
-  const disp = $('sessionUserDisplay');
-  const roleBadge = $('sessionRoleBadge');
-  const logoutBtn = $('logoutBtn');
-  if(activeSession && activeSession.displayName){
-    if(disp) disp.textContent = activeSession.displayName;
-    if(roleBadge) roleBadge.textContent = roleLabel(activeSession.role);
-    localStorage.setItem(ACTOR_STORAGE_KEY, activeSession.displayName);
-    logoutBtn?.classList.remove('hidden');
-  }else{
-    if(disp) disp.textContent = getCurrentActor();
-    logoutBtn?.classList.add('hidden');
-  }
-  updateActorBadgeUI();
-  syncAuthLockState();
-}
-
-function restoreSavedSession(){
-  try{
-    const tempRaw = sessionStorage.getItem(SESSION_VOLATILE_KEY);
-    if(tempRaw){
-      const parsed = JSON.parse(tempRaw);
-      if(parsed && parsed.email){
-        activeSession = parsed;
-        enforceActiveSessionAccess();
-        applySessionUI();
-        return;
-      }
-    }
-    const permRaw = localStorage.getItem(SESSION_PERSISTENT_KEY);
-    if(permRaw){
-      const parsed = JSON.parse(permRaw);
-      if(parsed && parsed.email){
-        activeSession = parsed;
-        enforceActiveSessionAccess();
-        applySessionUI();
-        return;
-      }
-    }
-  }catch{}
-  activeSession = null;
-  applySessionUI();
-}
-
-async function logoutCurrentUser(){
-  const who = getCurrentActor();
-  await appendAuditLog('Acesso & Segurança', 'auth', `Encerrou a sessão no sistema (${who}).`, `E-mail: ${activeSession?.email || '—'}`);
-  activeSession = null;
-  try{
-    localStorage.removeItem(SESSION_PERSISTENT_KEY);
-    sessionStorage.removeItem(SESSION_VOLATILE_KEY);
-  }catch{}
-  applySessionUI();
-  setAuthMode('login');
-  toast('Sessão encerrada.');
-}
-
-async function completeLoginWithAccount(acc, stayConnected, isFirstOwnerSetup){
-  const ownerFlag = isOwnerAccountRecord(acc);
-  const effectiveRole = ownerFlag ? 'owner' : (acc.role || 'custom');
-  const displayName = toFirstAndLastName(acc.fullName || acc.displayName || acc.email);
-  const allowedTabs = ownerFlag ? [...ALL_TAB_KEYS] : getAllowedTabsForAccount(acc);
   activeSession = {
-    email: acc.email,
-    fullName: acc.fullName || displayName,
-    displayName,
-    role: effectiveRole,
-    allowedTabs,
-    loggedAt: new Date().toISOString(),
-    persistent: !!stayConnected
+    accountId: fresh.accountId,
+    email: fresh.email,
+    fullName: fresh.fullName,
+    displayName: toFirstAndLastName(fresh.fullName),
+    role: fresh.role,
+    allowedTabs: Array.isArray(fresh.allowedTabs) ? [...fresh.allowedTabs] : ['calc']
   };
-
   try{
-    sessionStorage.removeItem(SESSION_VOLATILE_KEY);
-    localStorage.removeItem(SESSION_PERSISTENT_KEY);
-    if(stayConnected){
-      localStorage.setItem(SESSION_PERSISTENT_KEY, JSON.stringify(activeSession));
-    }else{
-      sessionStorage.setItem(SESSION_VOLATILE_KEY, JSON.stringify(activeSession));
-    }
+    if(localStorage.getItem(SESSION_LOCAL_KEY)) localStorage.setItem(SESSION_LOCAL_KEY, JSON.stringify(activeSession));
+    if(sessionStorage.getItem(SESSION_TEMP_KEY)) sessionStorage.setItem(SESSION_TEMP_KEY, JSON.stringify(activeSession));
   }catch{}
+  applySessionToUI(activeSession);
+}
 
-  applySessionUI();
-  if(allowedTabs.length){
-    activateTab(allowedTabs[0]);
+function getAllowedTabsForCurrentUser(){
+  if(!activeSession) return [];
+  if(activeSession.role === 'owner' || activeSession.role === 'full') return [...ALL_TAB_KEYS];
+  const fresh = getFreshAccountForActiveSession();
+  const base = fresh && Array.isArray(fresh.allowedTabs) ? fresh.allowedTabs : (activeSession.allowedTabs || ['calc']);
+  return [...new Set(base.filter(k => ALL_TAB_KEYS.includes(k)))];
+}
+
+function canAccessTab(tabKey){
+  if(!activeSession) return false;
+  return getAllowedTabsForCurrentUser().includes(tabKey);
+}
+
+function canManagePermissions(){
+  if(!activeSession) return false;
+  if(activeSession.role === 'owner' || activeSession.role === 'full') return true;
+  return getAllowedTabsForCurrentUser().includes('permissions');
+}
+
+function canManageEmployees(){
+  if(!activeSession) return false;
+  if(activeSession.role === 'owner' || activeSession.role === 'full') return true;
+  return getAllowedTabsForCurrentUser().includes('employees');
+}
+
+function clearStoredSessions(){
+  try{ localStorage.removeItem(SESSION_LOCAL_KEY); }catch{}
+  try{ sessionStorage.removeItem(SESSION_TEMP_KEY); }catch{}
+}
+
+function restoreSessionIfAny(){
+  loadAccountsFromStorage();
+  let saved = null;
+  try{
+    const l = localStorage.getItem(SESSION_LOCAL_KEY);
+    const s = sessionStorage.getItem(SESSION_TEMP_KEY);
+    saved = l ? JSON.parse(l) : (s ? JSON.parse(s) : null);
+  }catch{ saved = null; }
+
+  if(!saved || !saved.email){
+    applySessionToUI(null);
+    return;
   }
-  await refreshAll();
-  await appendAuditLog(
-    'Acesso & Segurança',
-    'auth',
-    isFirstOwnerSetup
-      ? `Conta principal de Dono criada e autenticada: "${acc.fullName}" (${acc.email}).`
-      : `Realizou login no sistema (${roleLabel(effectiveRole)}).`,
-    `Operador: ${displayName} · E-mail: ${acc.email}`
+  const acc = accountsCache.find(a =>
+    (saved.accountId && a.accountId === saved.accountId) ||
+    String(a.email||'').toLowerCase() === String(saved.email||'').toLowerCase()
   );
-  toast('Bem-vindo(a), ' + displayName + '!');
-}
-
-function isOwnerNameMatch(fullName){
-  const norm = String(fullName || '').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  return norm.includes('mayron') && (norm.includes('silva') || norm.includes('viturino') || norm.includes('victor'));
-}
-
-async function handleSignupSubmit(ev){
-  ev.preventDefault();
-  loadLocalAccounts();
-  showAuthBanner('signupBannerMsg', '');
-
-  const fullName = String($('signupFullName').value || '').trim();
-  const email = String($('signupEmail').value || '').trim().toLowerCase();
-  const birthDate = String($('signupBirthDate').value || '').trim();
-  const phone = String($('signupPhone').value || '').trim();
-  const password = String($('signupPassword').value || '');
-
-  const nameParts = fullName.split(/\s+/).filter(Boolean);
-  if(nameParts.length < 2){
-    return showAuthBanner('signupBannerMsg', 'Digite seu nome completo (pelo menos nome e sobrenome).', false);
+  if(!acc || acc.status !== 'approved'){
+    clearStoredSessions();
+    applySessionToUI(null);
+    return;
   }
-  if(!email || !email.includes('@')){
-    return showAuthBanner('signupBannerMsg', 'Informe um e-mail válido.', false);
-  }
-  if(!birthDate){
-    return showAuthBanner('signupBannerMsg', 'Informe sua data de nascimento.', false);
-  }
-  if(!isValidBrazilianMobilePhone(phone)){
-    return showAuthBanner('signupBannerMsg', 'Digite o número no formato DDD + 9 + número, ex.: (92) 98428-1938.', false);
-  }
-  if(password.length < 6){
-    return showAuthBanner('signupBannerMsg', 'A senha deve ter no mínimo 6 caracteres.', false);
-  }
-  if(accountsCache.some(a => String(a.email || '').toLowerCase() === email)){
-    return showAuthBanner('signupBannerMsg', 'Já existe uma conta cadastrada com este e-mail.', false);
-  }
-
-  const salt = Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
-  const passwordHash = await hashPasswordSalted(password, salt);
-  const displayName = toFirstAndLastName(fullName);
-
-  const hasOwnerAlready = accountsCache.some(isOwnerAccountRecord);
-  const shouldBecomeOwner = !hasOwnerAlready || isOwnerNameMatch(fullName) || email === 'mayronviturinodasilva1@gmail.com';
-
-  const newAccount = {
-    id: 'ACC-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-    fullName,
-    displayName,
-    email,
-    birthDate,
-    phone,
-    phoneDigits: normalizePhoneDigits(phone),
-    salt,
-    passwordHash,
-    status: shouldBecomeOwner ? 'approved' : 'pending',
-    role: shouldBecomeOwner ? 'owner' : 'custom',
-    allowedTabs: shouldBecomeOwner ? [...ALL_TAB_KEYS] : [],
-    createdAt: new Date().toISOString()
+  activeSession = {
+    accountId: acc.accountId,
+    email: acc.email,
+    fullName: acc.fullName,
+    displayName: toFirstAndLastName(acc.fullName),
+    role: acc.role,
+    allowedTabs: Array.isArray(acc.allowedTabs) ? [...acc.allowedTabs] : ['calc']
   };
-
-  await saveAccounts([...accountsCache, newAccount]);
-  $('signupForm').reset();
-  updatePasswordStrengthUI();
-
-  if(shouldBecomeOwner){
-    await completeLoginWithAccount(newAccount, true, true);
-  }else{
-    await appendAuditLog(
-      'Permissões & Acesso',
-      'auth',
-      `Nova solicitação de cadastro enviada por "${fullName}" (${email}) — aguardando aprovação.`,
-      `Contato: ${phone} · Nascimento: ${formatDateBR(birthDate)}`
-    );
-    setAuthMode('login');
-    $('loginEmail').value = email;
-    showAuthBanner('loginBannerMsg', 'Cadastro enviado! Aguardando confirmação de permissão de uso do aplicativo pelo administrador.', true);
-  }
+  applySessionToUI(activeSession);
 }
 
 async function handleLoginSubmit(ev){
   ev.preventDefault();
-  loadLocalAccounts();
-  showAuthBanner('loginBannerMsg', '');
-
-  let lockInfo = { count: 0, until: 0 };
-  try{
-    const raw = sessionStorage.getItem(FAILED_LOGIN_KEY);
-    if(raw) lockInfo = JSON.parse(raw);
-  }catch{}
-  if(lockInfo.until && Date.now() < lockInfo.until){
-    const secs = Math.ceil((lockInfo.until - Date.now()) / 1000);
-    return showAuthBanner('loginBannerMsg', `Muitas tentativas incorretas. Aguarde ${secs}s para tentar novamente.`, false);
-  }
+  showLoginBanner('', false);
+  loadAccountsFromStorage();
 
   const email = String($('loginEmail').value || '').trim().toLowerCase();
-  const password = String($('loginPassword').value || '');
-  const stayConnected = !!$('loginStayConnected')?.checked;
+  const pwd = String($('loginPassword').value || '');
+  const stay = !!$('loginStayConnected').checked;
 
-  const acc = accountsCache.find(a => String(a.email || '').toLowerCase() === email);
+  const acc = accountsCache.find(a => String(a.email||'').toLowerCase() === email);
   if(!acc){
-    return showAuthBanner('loginBannerMsg', 'E-mail ou senha inválidos.', false);
+    showLoginBanner('E-mail ou senha inválidos. Se ainda não tem conta, clique em "Criar conta".', false);
+    return;
   }
-
-  const computedHash = await hashPasswordSalted(password, acc.salt || '');
-  if(computedHash !== acc.passwordHash){
-    lockInfo.count = (lockInfo.count || 0) + 1;
-    if(lockInfo.count >= 5){
-      lockInfo.until = Date.now() + 30000;
-      lockInfo.count = 0;
-    }
-    try{ sessionStorage.setItem(FAILED_LOGIN_KEY, JSON.stringify(lockInfo)); }catch{}
-    return showAuthBanner('loginBannerMsg', 'E-mail ou senha inválidos.', false);
+  if(acc.status === 'pending'){
+    showLoginBanner('Sua conta foi criada, mas ainda está aguardando aprovação do administrador.', true);
+    return;
   }
-
-  try{ sessionStorage.removeItem(FAILED_LOGIN_KEY); }catch{}
-
-  if(isOwnerAccountRecord(acc)){
-    acc.status = 'approved';
-    acc.role = 'owner';
-    acc.allowedTabs = [...ALL_TAB_KEYS];
-    await saveAccounts(accountsCache);
-    await completeLoginWithAccount(acc, stayConnected, false);
+  if(acc.status === 'rejected' || acc.status === 'removed'){
+    showLoginBanner('Seu acesso foi bloqueado ou removido pelo administrador.', false);
+    return;
+  }
+  if(acc.passwordHash !== hashPasswordSimple(pwd)){
+    showLoginBanner('E-mail ou senha inválidos.', false);
     return;
   }
 
-  if(acc.status === 'pending'){
-    return showAuthBanner('loginBannerMsg', 'Acesso bloqueado: aguardando confirmação de permissão de uso do aplicativo pelo administrador.', false);
+  const sess = {
+    accountId: acc.accountId,
+    email: acc.email,
+    fullName: acc.fullName,
+    displayName: toFirstAndLastName(acc.fullName),
+    role: acc.role,
+    allowedTabs: Array.isArray(acc.allowedTabs) ? [...acc.allowedTabs] : ['calc']
+  };
+  clearStoredSessions();
+  try{
+    if(stay) localStorage.setItem(SESSION_LOCAL_KEY, JSON.stringify(sess));
+    else sessionStorage.setItem(SESSION_TEMP_KEY, JSON.stringify(sess));
+  }catch{}
+
+  applySessionToUI(sess);
+  $('loginPassword').value = '';
+  await appendAuditLog('Autenticação','auth',`Usuário ${sess.displayName} (${sess.email}) realizou login no sistema.`, `ID da conta: ${sess.accountId}`);
+  toast('Bem-vindo, ' + sess.displayName + '!');
+}
+
+async function handleSignupSubmit(ev){
+  ev.preventDefault();
+  loadAccountsFromStorage();
+
+  const fullName = String($('signupFullName').value || '').trim().replace(/\s+/g, ' ');
+  const email = String($('signupEmail').value || '').trim().toLowerCase();
+  const birthDate = String($('signupBirthDate').value || '').trim();
+  const phone = String($('signupPhone').value || '').trim();
+  const pwd = String($('signupPassword').value || '');
+
+  if(fullName.split(' ').filter(Boolean).length < 2){
+    alert('Informe nome e sobrenome.');
+    return;
   }
-  if(acc.status !== 'approved'){
-    return showAuthBanner('loginBannerMsg', 'Esta conta não possui autorização ativa para acessar o sistema.', false);
+  if(!isValidBrMobilePhone(phone)){
+    alert('Informe um número de contato válido no formato (DD) 9XXXX-XXXX.');
+    return;
+  }
+  if(pwd.length < 6){
+    alert('A senha deve ter pelo menos 6 caracteres.');
+    return;
   }
 
-  await completeLoginWithAccount(acc, stayConnected, false);
+  const existing = accountsCache.find(a => String(a.email||'').toLowerCase() === email);
+  if(existing){
+    if(existing.status === 'pending'){
+      $('signupBannerMsg').textContent = 'Este e-mail já possui solicitação pendente de aprovação do administrador.';
+      $('signupBannerMsg').classList.remove('hidden');
+      return;
+    }
+    if(existing.status === 'approved'){
+      alert('Este e-mail já está cadastrado e aprovado. Faça login na aba Entrar.');
+      setAuthMode('login');
+      $('loginEmail').value = email;
+      return;
+    }
+  }
+
+  const accountId = generateAccountId();
+  const newAcc = {
+    accountId,
+    fullName,
+    displayName: toFirstAndLastName(fullName),
+    email,
+    birthDate,
+    phone,
+    passwordHash: hashPasswordSimple(pwd),
+    role: 'custom',
+    status: 'pending',
+    allowedTabs: ['calc', 'stock', 'sales', 'deliveries'],
+    createdAt: new Date(getAdjustedNowMs()).toISOString()
+  };
+
+  if(existing){
+    accountsCache = accountsCache.map(a => String(a.email||'').toLowerCase() === email ? newAcc : a);
+  }else{
+    accountsCache.push(newAcc);
+  }
+  await saveAccountsToStorage();
+
+  $('signupBannerMsg').textContent = `Cadastro enviado com sucesso (ID: ${accountId})! Aguarde a aprovação do administrador para liberar seu login.`;
+  $('signupBannerMsg').classList.remove('hidden');
+  $('signupPassword').value = '';
+  updatePasswordStrengthUI();
+  renderPermissionsTab();
+  renderEmployeesTab();
+  await appendAuditLog('Permissões','auth',`Nova solicitação de acesso criada por ${newAcc.displayName} (${newAcc.email}) — aguardando aprovação.`, `ID da conta: ${accountId} · Contato: ${phone}`);
+  toast('Cadastro enviado! Aguardando aprovação.');
 }
 
 async function handleForgotSubmit(ev){
   ev.preventDefault();
-  loadLocalAccounts();
+  loadAccountsFromStorage();
+
   const email = String($('forgotEmail').value || '').trim().toLowerCase();
   const birthDate = String($('forgotBirthDate').value || '').trim();
-  const phone = String($('forgotPhone').value || '').trim();
-  const newPassword = String($('forgotNewPassword').value || '');
+  const phoneDigits = String($('forgotPhone').value || '').replace(/\D/g, '');
+  const newPwd = String($('forgotNewPassword').value || '');
 
-  if(newPassword.length < 6){
-    return alert('A nova senha deve ter no mínimo 6 caracteres.');
+  if(newPwd.length < 6){
+    alert('A nova senha deve ter pelo menos 6 caracteres.');
+    return;
   }
 
-  let attempts = 0;
-  try{ attempts = Number(sessionStorage.getItem(FAILED_RESET_KEY) || '0') || 0; }catch{}
-  if(attempts >= 5){
-    return alert('Muitas tentativas de recuperação. Recarregue a página para tentar novamente.');
+  const acc = accountsCache.find(a => String(a.email||'').toLowerCase() === email);
+  if(!acc){
+    alert('Não encontramos conta com este e-mail.');
+    return;
+  }
+  const accPhoneDigits = String(acc.phone || '').replace(/\D/g, '');
+  if((acc.birthDate && acc.birthDate !== birthDate) || (accPhoneDigits && accPhoneDigits !== phoneDigits)){
+    alert('A data de nascimento ou o número de contato não conferem com o cadastro.');
+    return;
   }
 
-  const idx = accountsCache.findIndex(a =>
-    String(a.email || '').toLowerCase() === email &&
-    String(a.birthDate || '').trim() === birthDate &&
-    normalizePhoneDigits(a.phone || a.phoneDigits || '') === normalizePhoneDigits(phone)
-  );
+  acc.passwordHash = hashPasswordSimple(newPwd);
+  acc.updatedAt = new Date(getAdjustedNowMs()).toISOString();
+  await saveAccountsToStorage();
 
-  if(idx === -1){
-    attempts += 1;
-    try{ sessionStorage.setItem(FAILED_RESET_KEY, String(attempts)); }catch{}
-    return alert('Os dados informados (e-mail, data de nascimento e número de contato) não conferem com nenhuma conta.');
-  }
-
-  try{ sessionStorage.removeItem(FAILED_RESET_KEY); }catch{}
-
-  const salt = Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
-  const passwordHash = await hashPasswordSalted(newPassword, salt);
-  const existingAcc = accountsCache[idx];
-  const keepOwner = isOwnerAccountRecord(existingAcc);
-  const updatedList = [...accountsCache];
-  updatedList[idx] = {
-    ...existingAcc,
-    salt,
-    passwordHash,
-    status: keepOwner ? 'approved' : existingAcc.status,
-    role: keepOwner ? 'owner' : existingAcc.role,
-    allowedTabs: keepOwner ? [...ALL_TAB_KEYS] : existingAcc.allowedTabs,
-    updatedAt: new Date().toISOString()
-  };
-
-  await saveAccounts(updatedList);
-  $('forgotForm').reset();
+  $('forgotNewPassword').value = '';
   setAuthMode('login');
   $('loginEmail').value = email;
-  showAuthBanner('loginBannerMsg', 'Senha redefinida com sucesso! Faça login com a nova senha.', true);
+  showLoginBanner('Senha redefinida com sucesso! Faça login com sua nova senha.', true);
+  await appendAuditLog('Autenticação','auth',`Senha redefinida para a conta ${acc.displayName} (${acc.email}).`, `ID da conta: ${acc.accountId}`);
+  toast('Senha redefinida!');
 }
 
-/* ==================== ABA 8: PERMISSÕES (APROVAR / RECUSAR SOLICITAÇÕES) ==================== */
-async function approveAccountRequest(accId){
-  if(!canAccessTab('permissions')) return alert('Você não tem permissão para gerenciar solicitações.');
-  const idx = accountsCache.findIndex(a => a.id === accId);
-  if(idx === -1) return;
-
-  const roleSel = document.getElementById('approveRole-' + accId);
-  const selectedRole = roleSel ? roleSel.value : 'custom';
-  const defaultTabs = selectedRole === 'full' ? [...ALL_TAB_KEYS] : ['calc','purchases','stock','sales','deliveries'];
-
-  const updated = [...accountsCache];
-  updated[idx] = {
-    ...updated[idx],
-    status: 'approved',
-    role: selectedRole,
-    allowedTabs: defaultTabs,
-    approvedBy: getCurrentActor(),
-    approvedAt: new Date().toISOString()
-  };
-
-  await saveAccounts(updated);
-  await appendAuditLog(
-    'Permissões',
-    'auth',
-    `Aprovou o acesso de "${updated[idx].fullName}" (${updated[idx].email}) como ${roleLabel(selectedRole)}.`,
-    `Autorizado por ${getCurrentActor()} na aba Permissões. Abas liberadas inicialmente: ${defaultTabs.map(k => SYSTEM_TABS.find(t=>t.key===k)?.label || k).join(', ')}.`
-  );
-  renderPermissionsTab();
-  renderEmployeesTab();
-  toast('Acesso aprovado para ' + updated[idx].displayName + '!');
+async function logoutCurrentUser(){
+  const who = activeSession ? `${activeSession.displayName} (${activeSession.email})` : getCurrentActor();
+  await appendAuditLog('Autenticação','auth',`Usuário ${who} saiu do sistema.`, '');
+  clearStoredSessions();
+  applySessionToUI(null);
+  setAuthMode('login');
+  showLoginBanner('', false);
+  toast('Você saiu da conta.');
 }
 
-async function rejectAccountRequest(accId){
-  if(!canAccessTab('permissions')) return alert('Você não tem permissão para gerenciar solicitações.');
-  const target = accountsCache.find(a => a.id === accId);
+async function approvePendingAccount(email){
+  if(!canManagePermissions()) return alert('Você não tem permissão para aprovar contas.');
+  loadAccountsFromStorage();
+  const target = accountsCache.find(a => String(a.email||'').toLowerCase() === String(email||'').toLowerCase());
   if(!target) return;
-  if(isOwnerAccountRecord(target)){
-    return alert('A conta do Dono não pode ser recusada nem excluída.');
+  target.status = 'approved';
+  target.role = target.role === 'owner' ? 'owner' : 'custom';
+  if(!Array.isArray(target.allowedTabs) || !target.allowedTabs.length){
+    target.allowedTabs = ['calc', 'stock', 'sales', 'deliveries'];
   }
-  if(!confirm(`Recusar e excluir a solicitação de cadastro de "${target.fullName}" (${target.email})?`)) return;
-
-  const updated = accountsCache.filter(a => a.id !== accId);
-  await saveAccounts(updated);
-  await appendAuditLog(
-    'Permissões',
-    'delete',
-    `Recusou e excluiu a solicitação de acesso de "${target.fullName}" (${target.email}).`,
-    `Ação executada por ${getCurrentActor()} na aba Permissões.`
-  );
+  target.approvedAt = new Date(getAdjustedNowMs()).toISOString();
+  await saveAccountsToStorage();
   renderPermissionsTab();
   renderEmployeesTab();
-  toast('Solicitação recusada e removida.');
+  await appendAuditLog('Permissões','auth',`Aprovou o acesso de ${target.displayName} (${target.email}) e enviou para Funcionários.`, `Aprovado por: ${getCurrentActor()} · ID: ${target.accountId}`);
+  toast('Conta aprovada e adicionada em Funcionários!');
+}
+
+async function rejectPendingAccount(email){
+  if(!canManagePermissions()) return alert('Você não tem permissão para recusar contas.');
+  loadAccountsFromStorage();
+  const target = accountsCache.find(a => String(a.email||'').toLowerCase() === String(email||'').toLowerCase());
+  if(!target) return;
+  if(!confirm(`Recusar e bloquear a solicitação de "${target.fullName}" (${target.email})?`)) return;
+  target.status = 'rejected';
+  await saveAccountsToStorage();
+  renderPermissionsTab();
+  renderEmployeesTab();
+  await appendAuditLog('Permissões','delete',`Recusou a solicitação de acesso de ${target.displayName} (${target.email}).`, `Responsável: ${getCurrentActor()}`);
+  toast('Solicitação recusada.');
 }
 
 function renderPermissionsTab(){
-  const pending = accountsCache.filter(a => a.status === 'pending' && !isOwnerAccountRecord(a));
-  const approved = accountsCache.filter(a => a.status === 'approved' || isOwnerAccountRecord(a));
+  loadAccountsFromStorage();
+  const pendingAll = accountsCache.filter(a => a.status === 'pending');
+  const approvedAll = accountsCache.filter(a => a.status === 'approved');
 
-  if($('bPendingUsers')) $('bPendingUsers').textContent = pending.length;
-  if($('permPendingCount')) $('permPendingCount').textContent = pending.length;
-  if($('permApprovedCount')) $('permApprovedCount').textContent = approved.length;
+  if($('bPendingUsers')) $('bPendingUsers').textContent = pendingAll.length;
+  if($('permPendingCount')) $('permPendingCount').textContent = pendingAll.length;
+  if($('permApprovedCount')) $('permApprovedCount').textContent = approvedAll.length;
 
   const listEl = $('pendingRequestsList');
   if(!listEl) return;
 
   const q = ($('permSearch')?.value || '').toLocaleLowerCase('pt-BR').trim();
-  const filtered = pending.filter(a => {
-    const hay = [a.fullName, a.email, a.phone].join(' ').toLocaleLowerCase('pt-BR');
+  const filtered = pendingAll.filter(a => {
+    const hay = [a.fullName, a.email, a.phone, a.birthDate, a.accountId].join(' ').toLocaleLowerCase('pt-BR');
     return hay.includes(q);
-  }).sort((a,b) => (b.createdAt||'').localeCompare(a.createdAt||''));
+  });
 
   if(!filtered.length){
     listEl.innerHTML = '<div class="empty">Nenhuma solicitação de acesso pendente no momento.</div>';
@@ -4335,196 +4294,166 @@ function renderPermissionsTab(){
     <div class="staff-card">
       <div class="staff-header">
         <div>
-          <div class="staff-name">${escHtml(acc.fullName)}</div>
-          <div class="stack-line">E-mail: <strong>${escHtml(acc.email)}</strong></div>
-          <div class="stack-line">Contato: <strong>${escHtml(acc.phone || '—')}</strong> · Nascimento: <strong>${escHtml(formatDateBR(acc.birthDate))}</strong></div>
-          <div class="stack-line">Solicitado em: <strong>${escHtml(formatAuditDateTime(acc.createdAt))}</strong></div>
+          <h3 class="staff-name">${escHtml(acc.fullName)} <span class="note">(${escHtml(acc.accountId || '')})</span></h3>
+          <div class="note">E-mail: <strong>${escHtml(acc.email)}</strong> · Contato: <strong>${escHtml(acc.phone || '—')}</strong></div>
+          <div class="note">Nascimento: <strong>${escHtml(formatDateBR(acc.birthDate))}</strong> · Solicitado em: <strong>${escHtml(formatManausDateTime(acc.createdAt))}</strong></div>
         </div>
-        <span class="pill warn">⏳ Aguardando aprovação</span>
+        <span class="pill warn">⏳ Pendente de aprovação</span>
       </div>
-
-      <div class="field" style="margin-bottom:10px">
-        <label>Nível inicial ao liberar acesso</label>
-        <select id="approveRole-${escHtml(acc.id)}">
-          <option value="custom">Funcionário (selecionar abas na aba Funcionários)</option>
-          <option value="full">Acesso Total (todas as abas liberadas)</option>
-        </select>
-      </div>
-
       <div class="card-actions" style="margin-top:8px">
-        <button type="button" class="copy-btn" onclick="approveAccountRequest('${escHtml(acc.id)}')">✓ Permitir Login</button>
-        <button type="button" class="danger-btn" onclick="rejectAccountRequest('${escHtml(acc.id)}')">✕ Recusar Cadastro</button>
+        <button type="button" class="copy-btn" onclick="approvePendingAccount('${encodeURIComponent(acc.email)}')">✓ Aprovar Acesso</button>
+        <button type="button" class="danger-btn" onclick="rejectPendingAccount('${encodeURIComponent(acc.email)}')">✕ Recusar</button>
       </div>
     </div>
   `).join('');
 }
 
-/* ==================== ABA 9: FUNCIONÁRIOS (ABAS LIBERADAS E EXCLUSÃO) ==================== */
-function onEmployeeRoleSelectChange(accId){
-  const roleSel = document.getElementById('empRole-' + accId);
-  const gridEl = document.getElementById('empTabsGrid-' + accId);
-  if(!roleSel || !gridEl) return;
-  const isFull = roleSel.value === 'full' || roleSel.value === 'owner';
-  gridEl.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-    if(isFull) cb.checked = true;
-    cb.disabled = isFull;
-  });
-}
+async function updateEmployeeRole(encodedEmail, newRole){
+  if(!canManageEmployees()) return alert('Você não tem permissão para alterar cargos.');
+  const email = decodeURIComponent(encodedEmail);
+  loadAccountsFromStorage();
+  const acc = accountsCache.find(a => String(a.email||'').toLowerCase() === email.toLowerCase());
+  if(!acc || acc.role === 'owner') return;
 
-async function saveEmployeePermissions(accId){
-  if(!canAccessTab('employees')) return alert('Você não tem permissão para editar funcionários.');
-  const idx = accountsCache.findIndex(a => a.id === accId);
-  if(idx === -1) return;
-  const target = accountsCache[idx];
-  if(isOwnerAccountRecord(target)){
-    return alert('A conta principal do Dono já possui acesso total permanente e não pode ser alterada.');
+  acc.role = newRole === 'full' ? 'full' : 'custom';
+  if(acc.role === 'full'){
+    acc.allowedTabs = [...ALL_TAB_KEYS];
   }
-
-  const roleSel = document.getElementById('empRole-' + accId);
-  const newRole = roleSel ? roleSel.value : 'custom';
-
-  let selectedTabs = [];
-  if(newRole === 'full'){
-    selectedTabs = [...ALL_TAB_KEYS];
-  }else{
-    const gridEl = document.getElementById('empTabsGrid-' + accId);
-    if(gridEl){
-      gridEl.querySelectorAll('input[type="checkbox"]:checked').forEach(cb => {
-        if(ALL_TAB_KEYS.includes(cb.value)) selectedTabs.push(cb.value);
-      });
-    }
-  }
-
-  const updated = [...accountsCache];
-  updated[idx] = {
-    ...target,
-    role: newRole,
-    allowedTabs: selectedTabs,
-    updatedBy: getCurrentActor(),
-    updatedAt: new Date().toISOString()
-  };
-
-  await saveAccounts(updated);
+  await saveAccountsToStorage();
   enforceActiveSessionAccess();
-
-  const tabNames = selectedTabs.length
-    ? selectedTabs.map(k => SYSTEM_TABS.find(t=>t.key===k)?.label || k).join(', ')
-    : 'Nenhuma aba selecionada';
-
-  await appendAuditLog(
-    'Funcionários',
-    'update',
-    `Atualizou permissões de "${target.fullName}" (${target.email}) para ${roleLabel(newRole)}.`,
-    `Alterado por ${getCurrentActor()}. Abas liberadas (ver e editar): ${tabNames}.`
-  );
-
   renderEmployeesTab();
-  toast('Permissões atualizadas para ' + target.displayName + '!');
+  await appendAuditLog('Funcionários','update',`Alterou o nível de acesso de ${acc.displayName} (${acc.email}) para ${acc.role === 'full' ? 'Acesso Total' : 'Funcionário (Personalizado)'}.`, `Alterado por: ${getCurrentActor()}`);
+  toast('Nível de acesso atualizado!');
 }
 
-async function deleteEmployeeAccount(accId){
-  if(!canAccessTab('employees')) return alert('Você não tem permissão para excluir funcionários.');
-  const target = accountsCache.find(a => a.id === accId);
-  if(!target) return;
-  if(isOwnerAccountRecord(target)){
-    return alert('Não é possível excluir nem desativar a conta do Dono.');
+async function toggleEmployeeTabPermission(encodedEmail, tabKey, checked){
+  if(!canManageEmployees()) return alert('Você não tem permissão para alterar abas.');
+  const email = decodeURIComponent(encodedEmail);
+  loadAccountsFromStorage();
+  const acc = accountsCache.find(a => String(a.email||'').toLowerCase() === email.toLowerCase());
+  if(!acc || acc.role === 'owner') return;
+
+  if(acc.role === 'full'){
+    acc.role = 'custom';
+    acc.allowedTabs = [...ALL_TAB_KEYS];
   }
-  if(!confirm(`Excluir permanentemente o funcionário "${target.fullName}" (${target.email})?\nEle perderá o acesso imediatamente e não conseguirá mais entrar mesmo com e-mail e senha.`)) return;
+  const currentSet = new Set(Array.isArray(acc.allowedTabs) ? acc.allowedTabs : []);
+  if(checked) currentSet.add(tabKey);
+  else currentSet.delete(tabKey);
 
-  const updated = accountsCache.filter(a => a.id !== accId);
-  await saveAccounts(updated);
+  acc.allowedTabs = ALL_TAB_KEYS.filter(k => currentSet.has(k));
+  await saveAccountsToStorage();
   enforceActiveSessionAccess();
+  renderEmployeesTab();
 
-  await appendAuditLog(
-    'Funcionários',
-    'delete',
-    `Excluiu o cadastro e revogou o acesso do funcionário "${target.fullName}" (${target.email}).`,
-    `Excluído por ${getCurrentActor()} na aba Funcionários. Login bloqueado imediatamente.`
-  );
+  const tabObj = SYSTEM_TABS.find(t => t.key === tabKey);
+  const tabLabel = tabObj ? tabObj.label : tabKey;
+  await appendAuditLog('Funcionários','update',`${checked ? 'Liberou' : 'Bloqueou'} a aba "${tabLabel}" para ${acc.displayName} (${acc.email}).`, `Alterado por: ${getCurrentActor()}`);
+  toast(checked ? `Aba "${tabLabel}" liberada!` : `Aba "${tabLabel}" bloqueada!`);
+}
 
+async function removeEmployeeAccount(encodedEmail){
+  if(!canManageEmployees()) return alert('Você não tem permissão para excluir funcionários.');
+  const email = decodeURIComponent(encodedEmail);
+  loadAccountsFromStorage();
+  const acc = accountsCache.find(a => String(a.email||'').toLowerCase() === email.toLowerCase());
+  if(!acc) return;
+  if(acc.role === 'owner') return alert('A conta do Dono não pode ser excluída.');
+  if(!confirm(`Excluir "${acc.fullName}" (${acc.email})? O acesso dessa conta será bloqueado imediatamente.`)) return;
+
+  acc.status = 'removed';
+  acc.allowedTabs = [];
+  await saveAccountsToStorage();
+  enforceActiveSessionAccess();
   renderPermissionsTab();
   renderEmployeesTab();
-  toast('Funcionário excluído e acesso bloqueado!');
+  await appendAuditLog('Funcionários','delete',`Removeu o funcionário ${acc.displayName} (${acc.email}) e bloqueou seu acesso ao sistema.`, `Removido por: ${getCurrentActor()}`);
+  toast('Funcionário excluído e acesso bloqueado.');
 }
 
 function renderEmployeesTab(){
-  const approved = accountsCache.filter(a => a.status === 'approved' || isOwnerAccountRecord(a));
-  if($('bEmployees')) $('bEmployees').textContent = approved.length;
+  loadAccountsFromStorage();
+  const approvedList = accountsCache.filter(a => a.status === 'approved');
+  const staffOnlyCount = approvedList.filter(a => a.role !== 'owner').length;
+  if($('bEmployees')) $('bEmployees').textContent = staffOnlyCount;
 
   const listEl = $('employeesList');
   if(!listEl) return;
 
   const q = ($('empSearch')?.value || '').toLocaleLowerCase('pt-BR').trim();
-  const rFilter = $('empRoleFilter')?.value || 'all';
+  const roleFilter = $('empRoleFilter')?.value || 'all';
 
-  const filtered = approved.filter(acc => {
-    const r = isOwnerAccountRecord(acc) ? 'owner' : (acc.role || 'custom');
-    if(rFilter !== 'all' && r !== rFilter) return false;
-    const hay = [acc.fullName, acc.email, acc.phone, roleLabel(r)].join(' ').toLocaleLowerCase('pt-BR');
+  const filtered = approvedList.filter(a => {
+    if(roleFilter !== 'all' && a.role !== roleFilter) return false;
+    const hay = [a.fullName, a.email, a.phone || '', a.role, a.accountId || ''].join(' ').toLocaleLowerCase('pt-BR');
     return hay.includes(q);
-  }).sort((a,b) => {
-    if(isOwnerAccountRecord(a)) return -1;
-    if(isOwnerAccountRecord(b)) return 1;
-    return (a.fullName || '').localeCompare(b.fullName || '');
   });
 
   if(!filtered.length){
-    listEl.innerHTML = '<div class="empty">Nenhum funcionário encontrado neste filtro.</div>';
+    listEl.innerHTML = '<div class="empty">Nenhum usuário encontrado neste filtro.</div>';
     return;
   }
 
   listEl.innerHTML = filtered.map(acc => {
-    const isOwner = isOwnerAccountRecord(acc);
-    const isFull = isOwner || acc.role === 'full';
-    const userTabs = isFull ? ALL_TAB_KEYS : (Array.isArray(acc.allowedTabs) ? acc.allowedTabs : []);
-    const safeId = escHtml(acc.id);
+    const isOwner = acc.role === 'owner';
+    const isFull = acc.role === 'full';
+    const allowed = isOwner || isFull ? ALL_TAB_KEYS : (acc.allowedTabs || []);
+    const encEmail = encodeURIComponent(acc.email);
+
+    const roleBadge = isOwner
+      ? '<span class="pill accent">👑 Dono (Acesso Completo)</span>'
+      : (isFull ? '<span class="pill good">⚡ Acesso Total</span>' : '<span class="pill cyan">👤 Funcionário</span>');
 
     return `
       <div class="staff-card">
         <div class="staff-header">
           <div>
-            <div class="staff-name">${escHtml(acc.fullName)}</div>
-            <div class="stack-line">E-mail: <strong>${escHtml(acc.email)}</strong> · Contato: <strong>${escHtml(acc.phone || '—')}</strong></div>
-            <div class="stack-line">Nome nos logs: <strong>${escHtml(toFirstAndLastName(acc.fullName))}</strong></div>
+            <h3 class="staff-name">${escHtml(acc.fullName)} <span class="note">(${escHtml(acc.accountId || '')})</span></h3>
+            <div class="note">E-mail: <strong>${escHtml(acc.email)}</strong> · Contato: <strong>${escHtml(acc.phone || '—')}</strong></div>
           </div>
-          <span class="pill ${isOwner ? 'accent' : (isFull ? 'good' : 'cyan')}">${escHtml(roleLabel(isOwner ? 'owner' : acc.role))}</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            ${roleBadge}
+            ${!isOwner ? `<button type="button" class="danger-btn" style="padding:6px 11px;min-height:34px;font-size:12px" onclick="removeEmployeeAccount('${encEmail}')">Excluir funcionário</button>` : ''}
+          </div>
         </div>
 
-        ${isOwner ? `
-          <div class="note">Conta principal do Dono do sistema: acesso total permanente, nunca pode ser desativada, revogada ou excluída.</div>
-        ` : `
-          <div class="field" style="margin-bottom:8px">
-            <label>Nível de acesso do funcionário</label>
-            <select id="empRole-${safeId}" onchange="onEmployeeRoleSelectChange('${safeId}')">
-              <option value="custom" ${acc.role==='custom'?'selected':''}>Funcionário (escolher abas que pode ver e editar)</option>
-              <option value="full" ${acc.role==='full'?'selected':''}>Acesso Total (todas as abas, incluindo Permissões e Funcionários)</option>
+        ${!isOwner ? `
+          <div class="field" style="margin-bottom:10px">
+            <label>Nível de acesso</label>
+            <select onchange="updateEmployeeRole('${encEmail}', this.value)">
+              <option value="custom" ${!isFull ? 'selected' : ''}>Funcionário (abas escolhidas abaixo)</option>
+              <option value="full" ${isFull ? 'selected' : ''}>Acesso Total (todas as abas e permissões)</option>
             </select>
           </div>
+        ` : ''}
 
-          <label style="margin-top:8px">Abas liberadas para ver e editar (abas desmarcadas ficam ocultas):</label>
-          <div class="perm-grid" id="empTabsGrid-${safeId}">
-            ${SYSTEM_TABS.map(t => `
+        <div class="sub-title" style="margin-top:4px">Abas liberadas para visualizar e mexer</div>
+        <div class="perm-grid">
+          ${SYSTEM_TABS.map(t => {
+            const checked = allowed.includes(t.key);
+            const disabled = isOwner || isFull;
+            return `
               <label class="perm-check">
-                <input type="checkbox" value="${escHtml(t.key)}" ${userTabs.includes(t.key)?'checked':''} ${isFull?'disabled':''}>
+                <input type="checkbox" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''} onchange="toggleEmployeeTabPermission('${encEmail}', '${t.key}', this.checked)">
                 <span>${escHtml(t.label)}</span>
               </label>
-            `).join('')}
-          </div>
-
-          <div class="card-actions" style="margin-top:12px">
-            <button type="button" class="copy-btn" onclick="saveEmployeePermissions('${safeId}')">Salvar Permissões</button>
-            <button type="button" class="danger-btn" onclick="deleteEmployeeAccount('${safeId}')">Excluir Funcionário</button>
-          </div>
-        `}
+            `;
+          }).join('')}
+        </div>
       </div>
     `;
   }).join('');
 }
 
+$('permSearch')?.addEventListener('input', renderPermissionsTab);
+$('empSearch')?.addEventListener('input', renderEmployeesTab);
+$('empRoleFilter')?.addEventListener('change', renderEmployeesTab);
+
 async function refreshAll(){
-  catalog = await req('catalog','readonly',s=>s.getAll());
-  purchases = await req('purchases','readonly',s=>s.getAll());
-  sales = await req('sales','readonly',s=>s.getAll());
+  catalog=await req('catalog','readonly',s=>s.getAll());
+  purchases=await req('purchases','readonly',s=>s.getAll());
+  sales=await req('sales','readonly',s=>s.getAll());
+
   syncCategorySelectOptions();
   renderCatalog();
   renderPurchases();
@@ -4532,44 +4461,33 @@ async function refreshAll(){
   renderSales();
   renderDeliveries();
   renderDashboard();
-  updateActorBadgeUI();
   renderAuditLogs();
   renderPermissionsTab();
   renderEmployeesTab();
-  syncNavigationPermissions();
 }
 
-if($('auditSearch')) $('auditSearch').addEventListener('input', renderAuditLogs);
-if($('auditActionFilter')) $('auditActionFilter').addEventListener('change', renderAuditLogs);
-if($('permSearch')) $('permSearch').addEventListener('input', renderPermissionsTab);
-if($('empSearch')) $('empSearch').addEventListener('input', renderEmployeesTab);
-if($('empRoleFilter')) $('empRoleFilter').addEventListener('change', renderEmployeesTab);
+$('auditSearch')?.addEventListener('input', renderAuditLogs);
+$('auditActionFilter')?.addEventListener('change', renderAuditLogs);
+$('dashYearFilter')?.addEventListener('change', renderDashboard);
+$('dashMonthFilter')?.addEventListener('change', renderDashboard);
 
-/* ==================== INICIALIZAÇÃO ==================== */
-loadLocalAccounts();
-loadLocalAuditLogs();
-restoreSavedSession();
-initPasswordEyeButtons();
-updateActorBadgeUI();
-renderAuditLogs();
-renderPermissionsTab();
-renderEmployeesTab();
-initFirebaseRealtimeSync();
-
-openDB().then(async()=>{
+(async()=>{
+  loadLocalAuditLogs();
+  restoreSessionIfAny();
+  initPasswordEyeButtons();
+  bindImageModalZoom();
+  await openDB();
   $('purOrderDate').value=todayStr();
   $('saleDate').value=todayStr();
-  const lastBk=localStorage.getItem('mayron_erp_backup');
-  if(lastBk) $('backupInfo').textContent='Último backup exportado em: '+lastBk;
+  syncCategorySelectOptions('Teclados');
   calcPricing();
   syncFulfillmentUI();
   renderSaleCart();
+  calcPurchasePreview();
   await refreshAll();
-  onPurchaseProductChange();
-  onSaleSelectChange();
-  initPasswordEyeButtons();
-  syncAuthLockState();
-}).catch(()=>alert('Não foi possível abrir o banco de dados local. Use Chrome ou Safari atualizado.'));
+  if(catalog.length) onPurchaseProductChange();
+  initFirebaseRealtimeSync();
+})();
 </script>
 </body>
 </html>
