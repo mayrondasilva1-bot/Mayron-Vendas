@@ -135,6 +135,42 @@ input:focus,select:focus,textarea:focus{
 }
 textarea{min-height:68px;resize:vertical}
 
+/* Password Eye Toggle */
+.pwd-wrap{
+  position:relative;
+  display:flex;
+  align-items:center;
+}
+.pwd-wrap input{
+  padding-right:46px;
+}
+.pwd-toggle-btn{
+  position:absolute;
+  right:6px;
+  top:50%;
+  transform:translateY(-50%);
+  width:36px;
+  height:36px;
+  min-height:36px;
+  padding:0;
+  border:0;
+  border-radius:9px;
+  background:transparent;
+  color:#94a3b8;
+  box-shadow:none;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+.pwd-toggle-btn:hover,.pwd-toggle-btn:focus{
+  color:#fff;
+  background:rgba(148,163,184,.14);
+  outline:none;
+}
+.pwd-toggle-btn:active{
+  transform:translateY(-50%) scale(.95);
+}
+
 button{
   border:0;border-radius:12px;padding:12px 16px;min-height:44px;
   background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;
@@ -622,7 +658,10 @@ button:active{transform:scale(.98)}
       </div>
       <div class="field">
         <label>Senha</label>
-        <input id="loginPassword" type="password" required minlength="6" placeholder="Digite sua senha">
+        <div class="pwd-wrap">
+          <input id="loginPassword" type="password" required minlength="6" placeholder="Digite sua senha">
+          <button type="button" class="pwd-toggle-btn" data-target="loginPassword" aria-label="Mostrar ou ocultar senha" title="Mostrar ou ocultar senha" onclick="togglePasswordField('loginPassword', this)"></button>
+        </div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
         <label class="auth-check" style="margin:0">
@@ -658,7 +697,10 @@ button:active{transform:scale(.98)}
       </div>
       <div class="field">
         <label>Senha (mínimo 6 caracteres)</label>
-        <input id="signupPassword" type="password" required minlength="6" placeholder="Crie uma senha forte" oninput="updatePasswordStrengthUI()">
+        <div class="pwd-wrap">
+          <input id="signupPassword" type="password" required minlength="6" placeholder="Crie uma senha forte" oninput="updatePasswordStrengthUI()">
+          <button type="button" class="pwd-toggle-btn" data-target="signupPassword" aria-label="Mostrar ou ocultar senha" title="Mostrar ou ocultar senha" onclick="togglePasswordField('signupPassword', this)"></button>
+        </div>
         <div id="signupStrengthMsg" class="auth-strength muted">Força da senha: aguarde digitação</div>
       </div>
       <div class="actions" style="margin-top:14px;margin-bottom:0">
@@ -682,7 +724,10 @@ button:active{transform:scale(.98)}
       </div>
       <div class="field">
         <label>Nova senha (mínimo 6 caracteres)</label>
-        <input id="forgotNewPassword" type="password" required minlength="6" placeholder="Digite a nova senha">
+        <div class="pwd-wrap">
+          <input id="forgotNewPassword" type="password" required minlength="6" placeholder="Digite a nova senha">
+          <button type="button" class="pwd-toggle-btn" data-target="forgotNewPassword" aria-label="Mostrar ou ocultar senha" title="Mostrar ou ocultar senha" onclick="togglePasswordField('forgotNewPassword', this)"></button>
+        </div>
       </div>
       <div class="actions" style="margin-top:14px;margin-bottom:0">
         <button type="submit">Confirmar dados e redefinir senha</button>
@@ -1374,6 +1419,34 @@ function formatDateBR(dStr){
   if(!dStr) return '—';
   const [y,m,d]=dStr.split('-');
   return y&&m&&d ? `${d}/${m}/${y}` : dStr;
+}
+
+const EYE_OPEN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const EYE_CLOSED_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+
+function setEyeButtonState(btn, isVisible){
+  if(!btn) return;
+  btn.innerHTML = isVisible ? EYE_CLOSED_SVG : EYE_OPEN_SVG;
+  btn.setAttribute('aria-pressed', isVisible ? 'true' : 'false');
+  btn.setAttribute('aria-label', isVisible ? 'Ocultar senha' : 'Mostrar senha');
+  btn.setAttribute('title', isVisible ? 'Ocultar senha' : 'Mostrar senha');
+}
+
+function togglePasswordField(inputId, btn){
+  const inp = $(inputId);
+  if(!inp) return;
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  setEyeButtonState(btn, show);
+  inp.focus();
+}
+
+function initPasswordEyeButtons(){
+  document.querySelectorAll('.pwd-toggle-btn').forEach(btn=>{
+    const targetId = btn.dataset.target;
+    const inp = targetId ? $(targetId) : null;
+    setEyeButtonState(btn, !!(inp && inp.type === 'text'));
+  });
 }
 
 let db,photoData='',editProdId=null,editedPrice=false,currentDeliverySaleId=null,manualReceivedEdited=false;
@@ -2103,7 +2176,7 @@ $('addCartItem').onclick=()=>{
   const alreadyInCart=saleCart.filter(x=>x.productId===prodId).reduce((a,b)=>a+b.qty,0);
   if(alreadyInCart+qty > st.inStock){
     const rest=Math.max(0, st.inStock - alreadyInCart);
-    return alert('Estoque insuficiente! Você tem '+st.inStock+' unidade(s) em estoque e já adicionou '+alreadyInCart+' no pedido (restam '+rest+' disponível(is)).');
+    return alert('Estoque insuficiente! Você só tem '+st.inStock+' unidade(s) disponível(is) e já adicionou '+alreadyInCart+' no pedido (restam '+rest+' disponível(is)).');
   }
 
   const existing=saleCart.find(x=>x.productId===prodId && x.unitPrice===price);
@@ -3153,6 +3226,8 @@ $('pCategorySelect').addEventListener('change', ()=>{
   }
 });
 
+initPasswordEyeButtons();
+
 openDB().then(async()=>{
   $('purOrderDate').value=todayStr();
   $('saleDate').value=todayStr();
@@ -3687,6 +3762,7 @@ function setAuthMode(mode){
     else if(isForgot) $('authSubtitle').textContent = 'Confirme seu e-mail, data de nascimento e número de contato cadastrados para definir uma nova senha.';
     else $('authSubtitle').textContent = 'Acesse com sua conta para sincronizar e registrar quem alterou cada dado em tempo real.';
   }
+  initPasswordEyeButtons();
 }
 
 function applySessionUI(){
