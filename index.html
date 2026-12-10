@@ -3514,7 +3514,7 @@ function startFirebaseListeners(){
       const val = snap.val();
       if(val && typeof val === 'object'){
         const remoteAccs = Object.values(val).filter(Boolean);
-        accountsCache = remoteAccs;
+        accountsCache = normalizeAccountsWithOwnerProtection(remoteAccs);
         try{ localStorage.setItem(ACCOUNTS_LOCAL_KEY, JSON.stringify(accountsCache)); }catch{}
         enforceActiveSessionAccess();
         renderPermissionsTab();
@@ -3779,18 +3779,45 @@ async function hashPasswordSalted(password, salt){
   return 'fnv1a_' + (h >>> 0).toString(16);
 }
 
+function isOwnerAccountRecord(acc){
+  if(!acc) return false;
+  if(acc.role === 'owner') return true;
+  if(String(acc.email || '').toLowerCase() === 'mayronviturinodasilva1@gmail.com') return true;
+  return isOwnerNameMatch(acc.fullName || acc.displayName || '');
+}
+
+function normalizeAccountsWithOwnerProtection(list){
+  const arr = Array.isArray(list) ? [...list] : [];
+  let hasOwner = arr.some(isOwnerAccountRecord);
+  if(!hasOwner && arr.length === 1){
+    arr[0] = { ...arr[0], role: 'owner' };
+    hasOwner = true;
+  }
+  return arr.map(acc => {
+    if(isOwnerAccountRecord(acc)){
+      return {
+        ...acc,
+        role: 'owner',
+        status: 'approved',
+        allowedTabs: [...ALL_TAB_KEYS]
+      };
+    }
+    return acc;
+  });
+}
+
 function loadLocalAccounts(){
   try{
     const raw = localStorage.getItem(ACCOUNTS_LOCAL_KEY);
     const arr = raw ? JSON.parse(raw) : [];
-    accountsCache = Array.isArray(arr) ? arr : [];
+    accountsCache = normalizeAccountsWithOwnerProtection(Array.isArray(arr) ? arr : []);
   }catch{
     accountsCache = [];
   }
 }
 
 async function saveAccounts(list){
-  accountsCache = Array.isArray(list) ? list : [];
+  accountsCache = normalizeAccountsWithOwnerProtection(Array.isArray(list) ? list : []);
   try{
     localStorage.setItem(ACCOUNTS_LOCAL_KEY, JSON.stringify(accountsCache));
   }catch{}
@@ -3812,8 +3839,12 @@ function getCurrentUserAccount(){
 }
 
 function getAllowedTabsForAccount(acc){
-  if(!acc || acc.status !== 'approved') return [];
-  if(acc.role === 'owner' || acc.role === 'full'){
+  if(!acc) return [];
+  if(isOwnerAccountRecord(acc)){
+    return [...ALL_TAB_KEYS];
+  }
+  if(acc.status !== 'approved') return [];
+  if(acc.role === 'full'){
     return [...ALL_TAB_KEYS];
   }
   const tabs = Array.isArray(acc.allowedTabs) ? acc.allowedTabs.filter(k => ALL_TAB_KEYS.includes(k)) : [];
@@ -3823,6 +3854,9 @@ function getAllowedTabsForAccount(acc){
 function getAllowedTabsForCurrentUser(){
   const acc = getCurrentUserAccount();
   if(acc) return getAllowedTabsForAccount(acc);
+  if(activeSession && (activeSession.role === 'owner' || isOwnerAccountRecord(activeSession))){
+    return [...ALL_TAB_KEYS];
+  }
   if(activeSession && Array.isArray(activeSession.allowedTabs)) return activeSession.allowedTabs;
   return [];
 }
@@ -3870,8 +3904,22 @@ function syncNavigationPermissions(){
 
 function enforceActiveSessionAccess(){
   if(!activeSession || !activeSession.email) return;
+  if(activeSession.role === 'owner' || isOwnerAccountRecord(activeSession)){
+    activeSession.role = 'owner';
+    activeSession.allowedTabs = [...ALL_TAB_KEYS];
+    activeSession.displayName = toFirstAndLastName(activeSession.fullName || activeSession.displayName || activeSession.email);
+    applySessionUI();
+    return;
+  }
   if(!accountsCache.length) return;
   const acc = getCurrentUserAccount();
+  if(acc && isOwnerAccountRecord(acc)){
+    activeSession.role = 'owner';
+    activeSession.allowedTabs = [...ALL_TAB_KEYS];
+    activeSession.displayName = toFirstAndLastName(acc.fullName || acc.displayName || acc.email);
+    applySessionUI();
+    return;
+  }
   if(!acc || acc.status !== 'approved'){
     activeSession = null;
     try{
@@ -3979,13 +4027,15 @@ async function logoutCurrentUser(){
 }
 
 async function completeLoginWithAccount(acc, stayConnected, isFirstOwnerSetup){
+  const ownerFlag = isOwnerAccountRecord(acc);
+  const effectiveRole = ownerFlag ? 'owner' : (acc.role || 'custom');
   const displayName = toFirstAndLastName(acc.fullName || acc.displayName || acc.email);
-  const allowedTabs = getAllowedTabsForAccount(acc);
+  const allowedTabs = ownerFlag ? [...ALL_TAB_KEYS] : getAllowedTabsForAccount(acc);
   activeSession = {
     email: acc.email,
     fullName: acc.fullName || displayName,
     displayName,
-    role: acc.role || 'custom',
+    role: effectiveRole,
     allowedTabs,
     loggedAt: new Date().toISOString(),
     persistent: !!stayConnected
@@ -4011,7 +4061,7 @@ async function completeLoginWithAccount(acc, stayConnected, isFirstOwnerSetup){
     'auth',
     isFirstOwnerSetup
       ? `Conta principal de Dono criada e autenticada: "${acc.fullName}" (${acc.email}).`
-      : `Realizou login no sistema (${roleLabel(acc.role)}).`,
+      : `Realizou login no sistema (${roleLabel(effectiveRole)}).`,
     `Operador: ${displayName} · E-mail: ${acc.email}`
   );
   toast('Bem-vindo(a), ' + displayName + '!');
@@ -4057,8 +4107,8 @@ async function handleSignupSubmit(ev){
   const passwordHash = await hashPasswordSalted(password, salt);
   const displayName = toFirstAndLastName(fullName);
 
-  const hasOwnerAlready = accountsCache.some(a => a.role === 'owner' && a.status === 'approved');
-  const shouldBecomeOwner = !hasOwnerAlready && (accountsCache.length === 0 || isOwnerNameMatch(fullName));
+  const hasOwnerAlready = accountsCache.some(isOwnerAccountRecord);
+  const shouldBecomeOwner = !hasOwnerAlready || isOwnerNameMatch(fullName) || email === 'mayronviturinodasilva1@gmail.com';
 
   const newAccount = {
     id: 'ACC-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
@@ -4132,6 +4182,15 @@ async function handleLoginSubmit(ev){
 
   try{ sessionStorage.removeItem(FAILED_LOGIN_KEY); }catch{}
 
+  if(isOwnerAccountRecord(acc)){
+    acc.status = 'approved';
+    acc.role = 'owner';
+    acc.allowedTabs = [...ALL_TAB_KEYS];
+    await saveAccounts(accountsCache);
+    await completeLoginWithAccount(acc, stayConnected, false);
+    return;
+  }
+
   if(acc.status === 'pending'){
     return showAuthBanner('loginBannerMsg', 'Acesso bloqueado: aguardando confirmação de permissão de uso do aplicativo pelo administrador.', false);
   }
@@ -4176,11 +4235,16 @@ async function handleForgotSubmit(ev){
 
   const salt = Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
   const passwordHash = await hashPasswordSalted(newPassword, salt);
+  const existingAcc = accountsCache[idx];
+  const keepOwner = isOwnerAccountRecord(existingAcc);
   const updatedList = [...accountsCache];
   updatedList[idx] = {
-    ...updatedList[idx],
+    ...existingAcc,
     salt,
     passwordHash,
+    status: keepOwner ? 'approved' : existingAcc.status,
+    role: keepOwner ? 'owner' : existingAcc.role,
+    allowedTabs: keepOwner ? [...ALL_TAB_KEYS] : existingAcc.allowedTabs,
     updatedAt: new Date().toISOString()
   };
 
@@ -4227,6 +4291,9 @@ async function rejectAccountRequest(accId){
   if(!canAccessTab('permissions')) return alert('Você não tem permissão para gerenciar solicitações.');
   const target = accountsCache.find(a => a.id === accId);
   if(!target) return;
+  if(isOwnerAccountRecord(target)){
+    return alert('A conta do Dono não pode ser recusada nem excluída.');
+  }
   if(!confirm(`Recusar e excluir a solicitação de cadastro de "${target.fullName}" (${target.email})?`)) return;
 
   const updated = accountsCache.filter(a => a.id !== accId);
@@ -4243,8 +4310,8 @@ async function rejectAccountRequest(accId){
 }
 
 function renderPermissionsTab(){
-  const pending = accountsCache.filter(a => a.status === 'pending');
-  const approved = accountsCache.filter(a => a.status === 'approved');
+  const pending = accountsCache.filter(a => a.status === 'pending' && !isOwnerAccountRecord(a));
+  const approved = accountsCache.filter(a => a.status === 'approved' || isOwnerAccountRecord(a));
 
   if($('bPendingUsers')) $('bPendingUsers').textContent = pending.length;
   if($('permPendingCount')) $('permPendingCount').textContent = pending.length;
@@ -4309,8 +4376,8 @@ async function saveEmployeePermissions(accId){
   const idx = accountsCache.findIndex(a => a.id === accId);
   if(idx === -1) return;
   const target = accountsCache[idx];
-  if(target.role === 'owner'){
-    return alert('A conta principal do Dono já possui acesso total permanente.');
+  if(isOwnerAccountRecord(target)){
+    return alert('A conta principal do Dono já possui acesso total permanente e não pode ser alterada.');
   }
 
   const roleSel = document.getElementById('empRole-' + accId);
@@ -4359,8 +4426,8 @@ async function deleteEmployeeAccount(accId){
   if(!canAccessTab('employees')) return alert('Você não tem permissão para excluir funcionários.');
   const target = accountsCache.find(a => a.id === accId);
   if(!target) return;
-  if(target.role === 'owner'){
-    return alert('Não é possível excluir a conta principal do Dono.');
+  if(isOwnerAccountRecord(target)){
+    return alert('Não é possível excluir nem desativar a conta do Dono.');
   }
   if(!confirm(`Excluir permanentemente o funcionário "${target.fullName}" (${target.email})?\nEle perderá o acesso imediatamente e não conseguirá mais entrar mesmo com e-mail e senha.`)) return;
 
@@ -4381,7 +4448,7 @@ async function deleteEmployeeAccount(accId){
 }
 
 function renderEmployeesTab(){
-  const approved = accountsCache.filter(a => a.status === 'approved');
+  const approved = accountsCache.filter(a => a.status === 'approved' || isOwnerAccountRecord(a));
   if($('bEmployees')) $('bEmployees').textContent = approved.length;
 
   const listEl = $('employeesList');
@@ -4391,13 +4458,13 @@ function renderEmployeesTab(){
   const rFilter = $('empRoleFilter')?.value || 'all';
 
   const filtered = approved.filter(acc => {
-    const r = acc.role || 'custom';
+    const r = isOwnerAccountRecord(acc) ? 'owner' : (acc.role || 'custom');
     if(rFilter !== 'all' && r !== rFilter) return false;
     const hay = [acc.fullName, acc.email, acc.phone, roleLabel(r)].join(' ').toLocaleLowerCase('pt-BR');
     return hay.includes(q);
   }).sort((a,b) => {
-    if(a.role === 'owner') return -1;
-    if(b.role === 'owner') return 1;
+    if(isOwnerAccountRecord(a)) return -1;
+    if(isOwnerAccountRecord(b)) return 1;
     return (a.fullName || '').localeCompare(b.fullName || '');
   });
 
@@ -4407,7 +4474,7 @@ function renderEmployeesTab(){
   }
 
   listEl.innerHTML = filtered.map(acc => {
-    const isOwner = acc.role === 'owner';
+    const isOwner = isOwnerAccountRecord(acc);
     const isFull = isOwner || acc.role === 'full';
     const userTabs = isFull ? ALL_TAB_KEYS : (Array.isArray(acc.allowedTabs) ? acc.allowedTabs : []);
     const safeId = escHtml(acc.id);
@@ -4420,11 +4487,11 @@ function renderEmployeesTab(){
             <div class="stack-line">E-mail: <strong>${escHtml(acc.email)}</strong> · Contato: <strong>${escHtml(acc.phone || '—')}</strong></div>
             <div class="stack-line">Nome nos logs: <strong>${escHtml(toFirstAndLastName(acc.fullName))}</strong></div>
           </div>
-          <span class="pill ${isOwner ? 'accent' : (isFull ? 'good' : 'cyan')}">${escHtml(roleLabel(acc.role))}</span>
+          <span class="pill ${isOwner ? 'accent' : (isFull ? 'good' : 'cyan')}">${escHtml(roleLabel(isOwner ? 'owner' : acc.role))}</span>
         </div>
 
         ${isOwner ? `
-          <div class="note">Conta principal do Dono do sistema: todas as abas (incluindo Permissões, Funcionários e Histórico) ficam sempre liberadas.</div>
+          <div class="note">Conta principal do Dono do sistema: acesso total permanente, nunca pode ser desativada, revogada ou excluída.</div>
         ` : `
           <div class="field" style="margin-bottom:8px">
             <label>Nível de acesso do funcionário</label>
