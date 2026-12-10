@@ -43,6 +43,14 @@ body{
   font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;
   -webkit-font-smoothing:antialiased;
 }
+body.auth-locked{
+  overflow:hidden;
+  height:100vh;
+}
+body.auth-locked > main,
+body.auth-locked > #stickyBar{
+  display:none!important;
+}
 main{max-width:860px;margin:auto;padding:16px 14px 96px}
 
 .topbar{
@@ -132,7 +140,6 @@ input:focus,select:focus,textarea:focus{
 }
 textarea{min-height:68px;resize:vertical}
 
-/* Password Eye Toggle */
 .pwd-wrap{
   position:relative;
   display:flex;
@@ -233,9 +240,6 @@ button:active{transform:scale(.98)}
 .mini-table th{color:var(--muted);font-size:11px;text-transform:uppercase}
 .mini-table td:last-child,.mini-table th:last-child{text-align:right}
 
-.row{align-items:center}
-.pills{align-items:center}
-.card-actions{align-items:center}
 .toolbar{display:grid;grid-template-columns:1fr minmax(195px,230px);gap:10px;margin-bottom:12px;align-items:center}
 .stock-cat-bar{
   display:flex;gap:7px;overflow-x:auto;padding:2px 0 12px;margin-bottom:4px;
@@ -270,7 +274,7 @@ button:active{transform:scale(.98)}
 .item-body h3{margin:0 0 6px;font-size:16px;font-weight:750;color:#fff;line-height:1.3}
 .stack-line{margin:3.5px 0;font-size:13.5px;color:var(--muted);line-height:1.45}
 .stack-line strong{color:var(--ink);font-weight:650}
-.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;align-items:center}
 .pill{
   font-size:11.5px;font-weight:650;padding:4px 9px;border-radius:999px;
   background:#242d44;color:#cbd5e1;border:1px solid #334061;
@@ -279,7 +283,8 @@ button:active{transform:scale(.98)}
 .pill.warn{background:var(--warn-bg);color:var(--warn-bright);border-color:rgba(251,191,36,.38)}
 .pill.bad{background:var(--bad-bg);color:var(--bad-bright);border-color:rgba(251,113,133,.38)}
 .pill.cyan{background:var(--cyan-bg);color:var(--cyan);border-color:rgba(34,211,238,.35)}
-.card-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
+.pill.accent{background:var(--accent-glow);color:#c7d2fe;border-color:rgba(129,140,248,.45)}
+.card-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px;align-items:center}
 .card-actions button{padding:8px 12px;font-size:12.5px;min-height:38px}
 
 .delivery-card{
@@ -318,16 +323,16 @@ button:active{transform:scale(.98)}
 }
 .desc-toggle-btn{
   display:inline-flex;align-items:center;gap:6px;vertical-align:middle;
-  background:transparent;border:0;color:#cbd5e1;
-  padding:2px 6px 2px 0;min-height:26px;border-radius:0;
-  font-size:12px;font-weight:650;box-shadow:none;margin:4px 0 6px;
+  background:transparent;border:0;color:#a5b4fc;
+  padding:3px 6px 3px 0;min-height:26px;border-radius:0;
+  font-size:12px;font-weight:700;box-shadow:none;margin:4px 0 4px;
   line-height:1.2;
 }
 .desc-toggle-btn span:first-child{display:inline-flex;align-items:center;line-height:1.2}
 .desc-toggle-btn .chev{display:inline-flex;align-items:center;justify-content:center;transition:transform .18s ease;line-height:1;font-size:13px}
 .desc-toggle-btn.open .chev{transform:rotate(180deg)}
 .deliv-desc-body{
-  margin:0 0 8px;padding:8px 10px;border-radius:9px;
+  margin:2px 0 8px;padding:9px 11px;border-radius:10px;
   background:rgba(15,20,33,.65);border:1px solid var(--line-light);
   white-space:pre-line;
 }
@@ -538,7 +543,13 @@ button:active{transform:scale(.98)}
 }
 .audit-who{font-size:15px;font-weight:800;color:#fff}
 .audit-when{font-size:12.5px;color:var(--muted);font-weight:650}
-.audit-desc{font-size:13.5px;color:#e2e8f0;line-height:1.5;margin-top:4px}
+.audit-desc{font-size:13.5px;color:#e2e8f0;line-height:1.5;margin-top:4px;white-space:pre-line}
+.audit-desc.clamped{
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
 .audit-meta{font-size:12px;color:var(--muted);margin-top:6px}
 
 .auth-overlay{
@@ -577,6 +588,14 @@ button:active{transform:scale(.98)}
   font-size:12.5px;font-weight:700;box-shadow:none;text-decoration:underline;
 }
 .auth-strength{font-size:12px;margin-top:5px;font-weight:650}
+.auth-status-banner{
+  padding:12px 13px;border-radius:12px;font-size:13px;font-weight:700;line-height:1.45;
+  margin:12px 0 0;
+  background:var(--bad-bg);border:1px solid rgba(251,113,133,.5);color:#fecdd3;
+}
+.auth-status-banner.info{
+  background:var(--warn-bg);border-color:rgba(251,191,36,.45);color:#fef08a;
+}
 .session-pill{
   display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;
   background:var(--panel);border:1px solid var(--line);border-radius:999px;
@@ -584,6 +603,29 @@ button:active{transform:scale(.98)}
 }
 .session-pill button{
   padding:5px 10px;min-height:30px;font-size:11.5px;border-radius:999px;
+}
+
+.staff-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  padding:15px;margin:12px 0;
+}
+.staff-header{
+  display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;
+  border-bottom:1px solid var(--line-light);padding-bottom:10px;margin-bottom:10px;
+}
+.staff-name{font-size:16.5px;font-weight:800;color:#fff;margin:0 0 3px}
+.perm-grid{
+  display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px;
+}
+.perm-check{
+  display:flex;align-items:center;gap:8px;
+  background:var(--panel-2);border:1px solid var(--line);
+  padding:9px 11px;border-radius:11px;font-size:12.5px;font-weight:650;
+  color:#e2e8f0;cursor:pointer;margin:0;
+}
+.perm-check input{width:auto;min-height:0;accent-color:var(--accent)}
+@media(max-width:640px){
+  .perm-grid{grid-template-columns:1fr}
 }
 </style>
 <meta name="application-name" content="Mayron Vendas">
@@ -619,16 +661,15 @@ button:active{transform:scale(.98)}
 })();
 </script>
 </head>
-<body>
+<body class="auth-locked">
 
-<div id="authGate" class="auth-overlay hidden">
+<div id="authGate" class="auth-overlay">
   <div class="auth-card" onclick="event.stopPropagation()">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
-      <div class="brand-badge" style="margin:0">Conta &amp; Auditoria · Mayron Vendas</div>
-      <button type="button" class="secondary" style="padding:5px 10px;min-height:30px;font-size:11.5px" onclick="closeAuthGate()">Fechar</button>
+    <div style="margin-bottom:4px">
+      <div class="brand-badge" style="margin:0">Acesso Obrigatório · Mayron Vendas</div>
     </div>
     <h2 style="margin-bottom:4px">Entrar ou criar conta</h2>
-    <p class="hint" id="authSubtitle" style="margin:0 0 14px">Você pode usar o sistema direto ou entrar com sua conta para registrar seu nome nos logs.</p>
+    <p class="hint" id="authSubtitle" style="margin:0 0 14px">Faça login para acessar o sistema ou crie sua conta para solicitar autorização de uso.</p>
 
     <div class="auth-mode-tabs">
       <button type="button" class="auth-mode-btn active" id="modeLoginBtn" onclick="setAuthMode('login')">Entrar</button>
@@ -654,16 +695,16 @@ button:active{transform:scale(.98)}
         </label>
         <button type="button" class="auth-link-btn" onclick="setAuthMode('forgot')">Esqueci minha senha</button>
       </div>
+      <div id="loginBannerMsg" class="auth-status-banner hidden"></div>
       <div class="actions" style="margin-top:14px;margin-bottom:0">
         <button type="submit">Entrar</button>
-        <button type="button" class="secondary" onclick="closeAuthGate()">Entrar sem login</button>
       </div>
     </form>
 
     <form id="signupForm" class="hidden" onsubmit="handleSignupSubmit(event)">
       <div class="field">
         <label>Nome completo</label>
-        <input id="signupFullName" type="text" required placeholder="Ex.: Mayron Viturino">
+        <input id="signupFullName" type="text" required placeholder="Ex.: Mayron Viturino da Silva">
         <p class="hint">Nos logs aparecerá automaticamente o primeiro e o último nome.</p>
       </div>
       <div class="field">
@@ -687,6 +728,7 @@ button:active{transform:scale(.98)}
         </div>
         <div id="signupStrengthMsg" class="auth-strength muted">Força da senha: aguarde digitação</div>
       </div>
+      <div id="signupBannerMsg" class="auth-status-banner info hidden"></div>
       <div class="actions" style="margin-top:14px;margin-bottom:0">
         <button type="submit">Concluir cadastro</button>
       </div>
@@ -731,8 +773,8 @@ button:active{transform:scale(.98)}
     </div>
     <div id="sessionBar" class="session-pill">
       <span>Operador: <strong id="sessionUserDisplay">Mayron</strong></span>
-      <button type="button" class="secondary" id="openAuthGateBtn" onclick="openAuthGate('login')">Conta / Login</button>
-      <button type="button" class="secondary hidden" id="logoutBtn" onclick="logoutCurrentUser()">Sair</button>
+      <span class="pill accent" id="sessionRoleBadge" style="padding:2px 8px;font-size:11px">Dono</span>
+      <button type="button" class="secondary" id="logoutBtn" onclick="logoutCurrentUser()">Sair</button>
     </div>
   </div>
 
@@ -744,6 +786,8 @@ button:active{transform:scale(.98)}
     <button class="tab" data-tab="deliveries">5. Entregas <span class="tab-badge" id="bDeliveries">0</span></button>
     <button class="tab" data-tab="dashboard">6. Painel &amp; Backup</button>
     <button class="tab" data-tab="audit">7. Histórico &amp; Logs <span class="tab-badge" id="bAudit">0</span></button>
+    <button class="tab hidden" data-tab="permissions" id="tabBtnPermissions">8. Permissões <span class="tab-badge" id="bPendingUsers">0</span></button>
+    <button class="tab hidden" data-tab="employees" id="tabBtnEmployees">9. Funcionários <span class="tab-badge" id="bEmployees">0</span></button>
   </nav>
 
   <!-- ==================== ABA 1: PRECIFICAÇÕES & CATÁLOGO ==================== -->
@@ -1282,19 +1326,18 @@ button:active{transform:scale(.98)}
     </div>
   </section>
 
-  <!-- ==================== ABA 7: HISTÓRICO & LOGS (AUDITORIA) ==================== -->
+  <!-- ==================== ABA 7: HISTÓRICO & LOGS (IMUTÁVEL) ==================== -->
   <section id="tab-audit" class="hidden">
     <div class="card">
       <h2><span class="step-num">7</span> Registro de Alterações em Tempo Real</h2>
       <p class="hint" style="margin-top:-6px;margin-bottom:12px">
-        Cada ação no sistema (criar, editar, excluir, comprar, vender ou marcar entrega) gera um card em ordem cronológica com <strong>quem fez</strong>, <strong>data e hora</strong> e a <strong>descrição detalhada</strong> para você auditar ou reverter manualmente.
+        Registro permanente e imutável de todas as ações do sistema (logins, autorizações, alterações de permissões, cadastros, compras, vendas, entregas e exclusões). <strong>Nenhum registro desta aba pode ser apagado.</strong>
       </p>
 
       <div class="audit-bar">
         <div class="audit-actor-box">
-          <span>Operador atual neste aparelho:</span>
+          <span>Operador logado:</span>
           <span class="audit-actor-badge" id="auditCurrentActorLabel">Mayron</span>
-          <button type="button" class="secondary" style="padding:5px 10px;min-height:32px;font-size:12px" onclick="changeAuditActor()">Trocar nome</button>
         </div>
         <span class="note" id="auditSyncStatus">Firebase Realtime: aguardando configuração ou modo local</span>
       </div>
@@ -1303,6 +1346,7 @@ button:active{transform:scale(.98)}
         <input id="auditSearch" placeholder="Buscar por pessoa, produto, SKU, cliente ou ação...">
         <select id="auditActionFilter">
           <option value="all">Todas as ações</option>
+          <option value="auth">Acessos &amp; Permissões</option>
           <option value="create">Criações / Adições</option>
           <option value="update">Edições / Alterações</option>
           <option value="deliver">Entregas concluídas</option>
@@ -1311,6 +1355,56 @@ button:active{transform:scale(.98)}
       </div>
 
       <div id="auditList"><div class="empty">Nenhuma alteração registrada ainda.</div></div>
+    </div>
+  </section>
+
+  <!-- ==================== ABA 8: PERMISSÕES (SOLICITAÇÕES DE ACESSO) ==================== -->
+  <section id="tab-permissions" class="hidden">
+    <div class="card">
+      <h2><span class="step-num">8</span> Permissões · Solicitações de Acesso</h2>
+      <p class="hint" style="margin-top:-6px;margin-bottom:12px">
+        Quando alguém cria uma conta pelo link, o login fica <strong>bloqueado</strong> até você aprovar aqui. Ao aprovar, o cadastro vai para a aba <strong>Funcionários</strong> com as abas que você liberar.
+      </p>
+
+      <div class="kpi-strip kpi-strip-2">
+        <div class="kpi warn">
+          <div class="k-label">Aguardando aprovação</div>
+          <div class="k-val" id="permPendingCount">0</div>
+        </div>
+        <div class="kpi good">
+          <div class="k-label">Contas autorizadas</div>
+          <div class="k-val" id="permApprovedCount">0</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Pesquisar solicitação por nome, e-mail ou telefone</label>
+        <input id="permSearch" placeholder="Digite para filtrar solicitações pendentes...">
+      </div>
+
+      <div id="pendingRequestsList"><div class="empty">Nenhuma solicitação de acesso pendente no momento.</div></div>
+    </div>
+  </section>
+
+  <!-- ==================== ABA 9: FUNCIONÁRIOS (GESTÃO E ABAS LIBERADAS) ==================== -->
+  <section id="tab-employees" class="hidden">
+    <div class="card">
+      <h2><span class="step-num">9</span> Funcionários &amp; Abas Liberadas</h2>
+      <p class="hint" style="margin-top:-6px;margin-bottom:12px">
+        Escolha quais abas cada funcionário pode <strong>ver e editar</strong> (as abas não marcadas ficam invisíveis para ele). Se você marcar <strong>Acesso Total</strong> ou liberar as abas <em>Permissões</em> / <em>Funcionários</em>, ele também poderá autorizar ou gerenciar membros. Se excluir um funcionário, o login dele é bloqueado imediatamente.
+      </p>
+
+      <div class="toolbar">
+        <input id="empSearch" placeholder="Buscar funcionário por nome, e-mail ou cargo...">
+        <select id="empRoleFilter">
+          <option value="all">Todos os cadastrados</option>
+          <option value="owner">Dono</option>
+          <option value="full">Acesso Total</option>
+          <option value="custom">Funcionário (Personalizado)</option>
+        </select>
+      </div>
+
+      <div id="employeesList"><div class="empty">Nenhum funcionário autorizado além do Dono ainda.</div></div>
     </div>
   </section>
 </main>
@@ -1431,8 +1525,22 @@ function formatDateBR(dStr){
   return y&&m&&d ? `${d}/${m}/${y}` : dStr;
 }
 
+const SYSTEM_TABS = [
+  { key: 'calc', label: '1. Precificações & Catálogo' },
+  { key: 'purchases', label: '2. Compras' },
+  { key: 'stock', label: '3. Estoque' },
+  { key: 'sales', label: '4. Vendas' },
+  { key: 'deliveries', label: '5. Entregas' },
+  { key: 'dashboard', label: '6. Painel & Backup' },
+  { key: 'audit', label: '7. Histórico & Logs' },
+  { key: 'permissions', label: '8. Permissões' },
+  { key: 'employees', label: '9. Funcionários' }
+];
+const ALL_TAB_KEYS = SYSTEM_TABS.map(t => t.key);
+
 let db,photoData='',editProdId=null,editedPrice=false,currentDeliverySaleId=null,manualReceivedEdited=false;
 let catalog=[],purchases=[],sales=[],saleCart=[];
+let currentActiveTab = 'calc';
 
 const getFulfillment=()=>document.querySelector('[name=fulfillment]:checked')?.value || 'delivery';
 
@@ -1461,7 +1569,7 @@ function toast(msg){
   t.textContent=msg;
   t.classList.add('show');
   clearTimeout(t._tm);
-  t._tm=setTimeout(()=>t.classList.remove('show'),2600);
+  t._tm=setTimeout(()=>t.classList.remove('show'),2800);
 }
 
 async function copyTextSafe(txt, msg){
@@ -1497,16 +1605,23 @@ function req(store,mode,fn){
   });
 }
 
+function activateTab(tab){
+  const allowed = getAllowedTabsForCurrentUser();
+  if(allowed.length && !allowed.includes(tab)){
+    tab = allowed[0];
+  }
+  currentActiveTab = tab;
+  document.querySelectorAll('#navTabs .tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  ALL_TAB_KEYS.forEach(t=>{
+    const sec = $('tab-'+t);
+    if(sec) sec.classList.toggle('hidden', t!==tab || !allowed.includes(t));
+  });
+  $('stickyBar').classList.toggle('hidden', tab!=='calc' || !allowed.includes('calc'));
+  refreshAll();
+}
+
 document.querySelectorAll('#navTabs .tab').forEach(btn=>{
-  btn.onclick=()=>{
-    const tab=btn.dataset.tab;
-    document.querySelectorAll('#navTabs .tab').forEach(b=>b.classList.toggle('active',b===btn));
-    ['calc','purchases','stock','sales','deliveries','dashboard','audit'].forEach(t=>{
-      $('tab-'+t).classList.toggle('hidden',t!==tab);
-    });
-    $('stickyBar').classList.toggle('hidden',tab!=='calc');
-    refreshAll();
-  };
+  btn.onclick=()=>activateTab(btn.dataset.tab);
 });
 
 function getProductStats(prodId){
@@ -1691,6 +1806,7 @@ function clearProductForm(silent){
 }
 
 $('saveProduct').onclick=async()=>{
+  if(!canAccessTab('calc')) return alert('Você não tem permissão para esta aba.');
   const r=calcPricing();
   if(!r) return alert('Confira os valores de custo e preço antes de salvar.');
   const name=$('pName').value.trim();
@@ -1762,6 +1878,7 @@ function deleteProdById(id){
   deleteProduct(id, item ? item.name : 'Produto');
 }
 async function deleteProduct(id,name){
+  if(!canAccessTab('calc')) return alert('Você não tem permissão para esta aba.');
   const hasPur=purchases.some(p=>Number(p.productId)===Number(id));
   const hasSale=sales.some(s=>(s.items||[]).some(i=>Number(i.productId)===Number(id)));
   const warnTxt=(hasPur||hasSale)?'\nAtenção: este produto já possui histórico de compras ou vendas registrado.':'';
@@ -1821,8 +1938,8 @@ function renderCatalog(){
     el.innerHTML=`
       <div class="thumb" onclick="openImg('${x.photo||''}')">${x.photo?'<img src="'+x.photo+'">':'Sem foto'}</div>
       <div class="item-body">
-        <h3>${x.name} ${x.color?'· '+x.color:''}</h3>
-        <div class="stack-line">Código/SKU: <strong>${x.sku}</strong> · Categoria: <strong>${x.category||'Geral'}</strong></div>
+        <h3>${escHtml(x.name)} ${x.color?'· '+escHtml(x.color):''}</h3>
+        <div class="stack-line">Código/SKU: <strong>${escHtml(x.sku)}</strong> · Categoria: <strong>${escHtml(x.category||'Geral')}</strong></div>
         <div class="stack-line">Custo base: <strong>${fmt(x.cost)}</strong></div>
         <div class="stack-line">Preço de venda: <strong>${fmt(x.chosen)}</strong></div>
         <div class="pills">
@@ -1840,7 +1957,7 @@ function renderCatalog(){
           ${x.notes ? `<button type="button" class="copy-btn" onclick="copyTextSafe(decodeURIComponent('${encodeURIComponent(x.notes)}'),'Descrição copiada!')">Copiar descrição</button>` : ''}
           <button type="button" class="secondary" onclick="loadProduct(${x.id},false)">Editar</button>
           <button type="button" class="secondary" onclick="loadProduct(${x.id},true)">Duplicar</button>
-          <button type="button" class="copy-btn" onclick="goBuyProduct(${x.id})">+ Comprar</button>
+          ${canAccessTab('purchases') ? `<button type="button" class="copy-btn" onclick="goBuyProduct(${x.id})">+ Comprar</button>` : ''}
           <button type="button" class="danger-btn" onclick="deleteProdById(${x.id})">Excluir</button>
         </div>
       </div>`;
@@ -1849,7 +1966,8 @@ function renderCatalog(){
 }
 
 function goBuyProduct(prodId){
-  document.querySelector('[data-tab="purchases"]').click();
+  if(!canAccessTab('purchases')) return alert('Você não tem permissão para acessar Compras.');
+  activateTab('purchases');
   $('purProduct').value=String(prodId);
   onPurchaseProductChange();
   scrollTo({top:0,behavior:'smooth'});
@@ -1879,8 +1997,8 @@ function onPurchaseProductChange(){
     <div class="cart-row">
       <div class="cart-thumb" onclick="openImg('${p.photo||''}')">${p.photo?'<img src="'+p.photo+'">':'Foto'}</div>
       <div>
-        <strong>${p.name}</strong> ${p.color?'('+p.color+')':''}<br>
-        <span class="note">SKU: ${p.sku} · Categoria: ${p.category}</span>
+        <strong>${escHtml(p.name)}</strong> ${p.color?'('+escHtml(p.color)+')':''}<br>
+        <span class="note">SKU: ${escHtml(p.sku)} · Categoria: ${escHtml(p.category)}</span>
       </div>
     </div>`;
   calcPurchasePreview();
@@ -1908,6 +2026,7 @@ $('purArrivalDate').addEventListener('change',calcPurchasePreview);
 $('purProduct').addEventListener('change',onPurchaseProductChange);
 
 $('savePurchase').onclick=async()=>{
+  if(!canAccessTab('purchases')) return alert('Você não tem permissão para esta aba.');
   const prodId=Number($('purProduct').value);
   if(!prodId) return alert('Cadastre e selecione um produto primeiro na aba 1.');
   const qty=Math.max(1,Math.floor(v('purQty')));
@@ -1945,6 +2064,7 @@ $('clearPurchase').onclick=()=>{
 };
 
 async function markPurchaseArrived(id){
+  if(!canAccessTab('purchases')) return alert('Você não tem permissão para esta aba.');
   const p=purchases.find(x=>x.id===id);if(!p)return;
   p.arrivalDate=todayStr();
   await req('purchases','readwrite',s=>s.put(p));
@@ -1954,6 +2074,7 @@ async function markPurchaseArrived(id){
 }
 
 async function deletePurchase(id){
+  if(!canAccessTab('purchases')) return alert('Você não tem permissão para esta aba.');
   if(!confirm('Excluir este registro de compra?')) return;
   await req('purchases','readwrite',s=>s.delete(id));
   await removeRecordFromFirebase('purchases', id);
@@ -1967,7 +2088,7 @@ $('purFilterStatus').onchange=renderPurchases;
 function renderPurchases(){
   $('bPurchases').textContent=purchases.length;
   $('purProduct').innerHTML=catalog.length
-    ? catalog.map(p=>`<option value="${p.id}">[${p.sku}] ${p.name} ${p.color?'('+p.color+')':''}</option>`).join('')
+    ? catalog.map(p=>`<option value="${p.id}">[${escHtml(p.sku)}] ${escHtml(p.name)} ${p.color?'('+escHtml(p.color)+')':''}</option>`).join('')
     : '<option value="">Nenhum produto cadastrado no catálogo</option>';
 
   const q=$('purSearch').value.toLocaleLowerCase('pt-BR').trim();
@@ -1997,11 +2118,11 @@ function renderPurchases(){
     el.innerHTML=`
       <div class="thumb" onclick="openImg('${prod?.photo||''}')">${prod?.photo?'<img src="'+prod.photo+'">':'Sem foto'}</div>
       <div class="item-body">
-        <h3>${prod?prod.name:'Produto removido'} ${prod?.color?'· '+prod.color:''}</h3>
+        <h3>${prod?escHtml(prod.name):'Produto removido'} ${prod?.color?'· '+escHtml(prod.color):''}</h3>
         <div class="stack-line">Quantidade comprada: <strong>${p.qty} un.</strong> · Custo unit.: <strong>${fmt(p.unitCost)}</strong> (Total: ${fmt(p.qty*p.unitCost)})</div>
         <div class="stack-line">Venda prevista: <strong>${fmt(p.salePrice)}</strong> · Lucro bruto unit.: <strong class="${unitProfit<0?'c-bad':'c-good'}">${fmt(unitProfit)}</strong></div>
         <div class="stack-line">Pedido em: <strong>${formatDateBR(p.orderDate)}</strong> · Chegada: <strong>${arrived?formatDateBR(p.arrivalDate):'Aguardando'}</strong></div>
-        ${p.tracking?'<div class="stack-line">Rastreio/Loja: <strong>'+p.tracking+'</strong></div>':''}
+        ${p.tracking?'<div class="stack-line">Rastreio/Loja: <strong>'+escHtml(p.tracking)+'</strong></div>':''}
         <div class="pills">
           <span class="pill ${arrived?'good':'warn'}">${arrived?'Recebido no Estoque':'Em trânsito'}</span>
         </div>
@@ -2052,7 +2173,7 @@ function renderStock(){
             ${zeroItems.map(({prod,st})=>`
               <span class="zero-chip">
                 <span>${escHtml(prod.name)}${prod.color?' ('+escHtml(prod.color)+')':''}${st.boughtTransit>0?' · <em>'+st.boughtTransit+' em trânsito</em>':''}</span>
-                <button type="button" onclick="goBuyProduct(${prod.id})">+ Repor</button>
+                ${canAccessTab('purchases') ? `<button type="button" onclick="goBuyProduct(${prod.id})">+ Repor</button>` : ''}
               </span>
             `).join('')}
           </div>
@@ -2106,8 +2227,8 @@ function renderStock(){
     el.innerHTML=`
       <div class="thumb" onclick="openImg('${prod.photo||''}')">${prod.photo?'<img src="'+prod.photo+'">':'Sem foto'}</div>
       <div class="item-body">
-        <h3>${prod.name} ${prod.color?'· '+prod.color:''}</h3>
-        <div class="stack-line">SKU: <strong>${prod.sku}</strong> · Categoria: <strong>${prod.category||'Geral'}</strong></div>
+        <h3>${escHtml(prod.name)} ${prod.color?'· '+escHtml(prod.color):''}</h3>
+        <div class="stack-line">SKU: <strong>${escHtml(prod.sku)}</strong> · Categoria: <strong>${escHtml(prod.category||'Geral')}</strong></div>
         <div class="stack-line">Custo médio: <strong>${fmt(st.avgCost)}</strong></div>
         <div class="stack-line">Preço de venda: <strong>${fmt(st.salePrice)}</strong></div>
         <div class="pills">
@@ -2116,15 +2237,16 @@ function renderStock(){
           <span class="pill">Vendidos: ${st.soldQty}</span>
           ${st.boughtTransit>0?'<span class="pill warn">Em trânsito: '+st.boughtTransit+'</span>':''}
         </div>
-        ${st.inStock>0?`<div class="card-actions"><button type="button" class="copy-btn" onclick="quickSellProduct(${prod.id})">Vender este item</button></div>`:''}
+        ${(st.inStock>0 && canAccessTab('sales'))?`<div class="card-actions"><button type="button" class="copy-btn" onclick="quickSellProduct(${prod.id})">Vender este item</button></div>`:''}
       </div>`;
     $('stockList').append(el);
   });
 }
 
 function quickSellProduct(prodId){
+  if(!canAccessTab('sales')) return alert('Você não tem permissão para acessar Vendas.');
   manualReceivedEdited=false;
-  document.querySelector('[data-tab="sales"]').click();
+  activateTab('sales');
   if($('saleItemSelect').querySelector('option[value="'+String(prodId)+'"]')){
     $('saleItemSelect').value=String(prodId);
     onSaleSelectChange();
@@ -2226,7 +2348,7 @@ function renderSaleCart(){
           <div class="cart-thumb">${it.photo?'<img src="'+it.photo+'">':'Foto'}</div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <div>
-              <strong>${it.qty}x ${it.name}</strong> ${it.color?'('+it.color+')':''}<br>
+              <strong>${it.qty}x ${escHtml(it.name)}</strong> ${it.color?'('+escHtml(it.color)+')':''}<br>
               <span class="note">Unit.: ${fmt(it.unitPrice)} · Subtotal: <strong>${fmt(lineTotal)}</strong></span>
             </div>
             <button type="button" class="danger-btn" style="padding:6px 10px;font-size:12px;min-height:34px" onclick="removeCartIndex(${idx})">Remover</button>
@@ -2276,11 +2398,11 @@ function calcSaleSummary(){
   $('saleSummaryBox').innerHTML=`
     <div class="rows">
       <div class="row"><span>Retirada / Entrega</span><strong>${isPickup?'Com retirada':'Entrega (R$ 9,00)'}</strong></div>
-      <div class="row"><span>Pagamento</span><strong>${payMethod}</strong></div>
+      <div class="row"><span>Pagamento</span><strong>${escHtml(payMethod)}</strong></div>
       <div class="row"><span>Subtotal dos itens</span><strong>${fmt(sub)}</strong></div>
       <div class="row"><span>Valor pago pelo cliente</span><strong>${fmt(received)}</strong></div>
       <div class="row"><span>Desconto dado</span><strong class="${diffCls}">${diffLabel}</strong></div>
-      ${feeRate>0?`<div class="row"><span>Taxa estimada (${payMethod})</span><strong class="c-warn">− ${fmt(feeAmount)}</strong></div>`:''}
+      ${feeRate>0?`<div class="row"><span>Taxa estimada (${escHtml(payMethod)})</span><strong class="c-warn">− ${fmt(feeAmount)}</strong></div>`:''}
       <div class="row"><span>Custo dos produtos${isPickup?'':' + entrega (R$ 9,00)'}</span><strong class="c-warn">− ${fmt(itemsCost+extraCost)}</strong></div>
       <div class="row"><span>Lucro líquido desta venda</span><strong class="${netProfit<0?'c-bad':'c-good'}">${fmt(netProfit)}</strong></div>
     </div>`;
@@ -2299,6 +2421,7 @@ $('saleExtraCost').addEventListener('input',calcSaleSummary);
 document.querySelectorAll('[name=fulfillment]').forEach(el=>el.addEventListener('change',syncFulfillmentUI));
 
 $('saveSale').onclick=async()=>{
+  if(!canAccessTab('sales')) return alert('Você não tem permissão para esta aba.');
   if(!saleCart.length){
     const prodId=Number($('saleItemSelect').value);
     const prod=catalog.find(c=>c.id===prodId);
@@ -2381,6 +2504,7 @@ function clearSaleForm(silent){
 $('clearSale').onclick=()=>clearSaleForm(false);
 
 async function cancelSale(id){
+  if(!canAccessTab('sales')) return alert('Você não tem permissão para esta aba.');
   const s=sales.find(x=>x.id===id);if(!s)return;
   if(!confirm('Cancelar o pedido de "'+s.client+'"? Os itens voltarão automaticamente para o estoque e o pedido sairá da aba de Entregas.')) return;
   s.status='cancelled';
@@ -2391,6 +2515,7 @@ async function cancelSale(id){
 }
 
 async function deleteSale(id){
+  if(!canAccessTab('sales')) return alert('Você não tem permissão para esta aba.');
   if(!confirm('Excluir este registro de venda permanentemente?')) return;
   await req('sales','readwrite',st=>st.delete(id));
   await removeRecordFromFirebase('sales', id);
@@ -2407,7 +2532,7 @@ function renderSales(){
 
   const available=catalog.map(p=>({p,st:getProductStats(p.id)})).filter(x=>x.st.inStock>0);
   $('saleItemSelect').innerHTML=available.length
-    ? available.map(({p,st})=>`<option value="${p.id}">[${p.sku}] ${p.name} ${p.color?'('+p.color+')':''} — Disp.: ${st.inStock} un.</option>`).join('')
+    ? available.map(({p,st})=>`<option value="${p.id}">[${escHtml(p.sku)}] ${escHtml(p.name)} ${p.color?'('+escHtml(p.color)+')':''} — Disp.: ${st.inStock} un.</option>`).join('')
     : '<option value="">Nenhum item disponível em estoque</option>';
   if(available.length && !v('saleItemPrice')) onSaleSelectChange();
 
@@ -2435,7 +2560,7 @@ function renderSales(){
     const isCancelled=s.status==='cancelled';
     const isDelivered=(s.deliveryStatus==='delivered');
     const firstPhoto=(s.items||[]).find(i=>i.photo)?.photo||'';
-    const itemsHtml=(s.items||[]).map(i=>`${i.qty}x ${i.name}${i.color?' ('+i.color+')':''} — ${fmt(i.qty*i.unitPrice)}`).join('<br>');
+    const itemsHtml=(s.items||[]).map(i=>`${i.qty}x ${escHtml(i.name)}${i.color?' ('+escHtml(i.color)+')':''} — ${fmt(i.qty*i.unitPrice)}`).join('<br>');
 
     let statusPill='';
     if(isCancelled){
@@ -2451,7 +2576,7 @@ function renderSales(){
     el.innerHTML=`
       <div class="thumb" onclick="openImg('${firstPhoto}')">${firstPhoto?'<img src="'+firstPhoto+'">':'Pedido'}</div>
       <div class="item-body">
-        <h3>${s.client} · <span class="note">${formatDateBR(s.date)}</span></h3>
+        <h3>${escHtml(s.client)} · <span class="note">${formatDateBR(s.date)}</span></h3>
         <div class="stack-line">${itemsHtml}</div>
         <div class="stack-line" style="margin-top:6px">Forma de pagamento: <strong>${escHtml(cleanPayLabel(s.payMethod))}</strong></div>
         <div class="stack-line">Pago pelo cliente: <strong>${fmt(s.receivedTotal)}</strong></div>
@@ -2462,7 +2587,7 @@ function renderSales(){
         </div>
         <div class="card-actions">
           ${!isCancelled?'<button type="button" class="copy-btn" onclick="openReceiptModal('+s.id+')">🧾 Ver Recibo</button>':''}
-          ${!isCancelled && !isDelivered?'<button type="button" class="copy-btn" onclick="openDeliveryModal('+s.id+')">Marcar como Entregue</button>':''}
+          ${(!isCancelled && !isDelivered && canAccessTab('deliveries'))?'<button type="button" class="copy-btn" onclick="openDeliveryModal('+s.id+')">Marcar como Entregue</button>':''}
           ${!isCancelled?'<button type="button" class="danger-btn" onclick="cancelSale('+s.id+')">Cancelar Venda</button>':''}
           <button type="button" class="danger-btn" onclick="deleteSale(${s.id})">Excluir Registro</button>
         </div>
@@ -2479,6 +2604,7 @@ function toggleDeliveryDesc(key, btn){
 }
 
 function openDeliveryModal(saleId){
+  if(!canAccessTab('deliveries')) return alert('Você não tem permissão para esta aba.');
   const s=sales.find(x=>x.id===saleId);
   if(!s)return;
   currentDeliverySaleId=saleId;
@@ -2494,6 +2620,7 @@ function closeDeliveryModal(){
 }
 
 $('confirmDeliveryBtn').onclick=async()=>{
+  if(!canAccessTab('deliveries')) return alert('Você não tem permissão para esta aba.');
   if(!currentDeliverySaleId)return;
   const s=sales.find(x=>x.id===currentDeliverySaleId);
   if(!s)return;
@@ -2508,6 +2635,7 @@ $('confirmDeliveryBtn').onclick=async()=>{
 };
 
 async function revertDeliveryToPending(saleId){
+  if(!canAccessTab('deliveries')) return alert('Você não tem permissão para esta aba.');
   const s=sales.find(x=>x.id===saleId);
   if(!s)return;
   if(!confirm('Voltar a entrega de "'+s.client+'" para Pendente?'))return;
@@ -2566,12 +2694,12 @@ function renderDeliveries(){
         <div class="deliv-item-row">
           <div class="deliv-item-thumb" onclick="openImg('${photo}')">${photo?'<img src="'+photo+'">':'Sem foto'}</div>
           <div>
-            <div class="deliv-item-title">${it.qty}x ${it.name} ${it.color?'· '+it.color:''}</div>
+            <div class="deliv-item-title">${it.qty}x ${escHtml(it.name)} ${it.color?'· '+escHtml(it.color):''}</div>
             ${desc ? `
               <button type="button" class="desc-toggle-btn" id="descBtn-${s.id}-${idx}" onclick="toggleDeliveryDesc('${s.id}-${idx}', this)">
                 <span>Descrição</span> <span class="chev">⌄</span>
               </button>
-              <div class="deliv-item-desc deliv-desc-body hidden" id="descBody-${s.id}-${idx}">${desc}</div>
+              <div class="deliv-item-desc deliv-desc-body hidden" id="descBody-${s.id}-${idx}">${escHtml(desc)}</div>
             ` : ''}
             <div class="deliv-item-desc">
               Valor unit. de venda: <strong>${fmt(unitVal)}</strong> · Total do item: <strong>${fmt(lineTotal)}</strong>
@@ -2585,11 +2713,11 @@ function renderDeliveries(){
     card.innerHTML=`
       <div class="deliv-header">
         <div>
-          <div class="deliv-client-name">${s.client}</div>
+          <div class="deliv-client-name">${escHtml(s.client)}</div>
           <div class="deliv-meta">
-            Comprou em: <strong>${formatDateBR(s.date)}</strong> · Total do pedido: <strong>${fmt(s.receivedTotal)}</strong> (${cleanPayLabel(s.payMethod)})
+            Comprou em: <strong>${formatDateBR(s.date)}</strong> · Total do pedido: <strong>${fmt(s.receivedTotal)}</strong> (${escHtml(cleanPayLabel(s.payMethod))})
           </div>
-          ${s.notes?'<div class="deliv-meta" style="margin-top:3px">Obs. da venda: <strong>'+s.notes+'</strong></div>':''}
+          ${s.notes?'<div class="deliv-meta" style="margin-top:3px">Obs. da venda: <strong>'+escHtml(s.notes)+'</strong></div>':''}
         </div>
         <div>
           <span class="pill ${isDelivered?'good':'warn'}">${isDelivered?'✓ Entregue':'⏳ Entrega Pendente'}</span>
@@ -2602,7 +2730,7 @@ function renderDeliveries(){
       ${isDelivered ? `
         <div class="deliv-note-box">
           <strong>Entregue em:</strong> ${formatDateTimeBR(s.deliveredAt)}
-          ${s.deliveryNote ? '<br><strong>Observação da entrega:</strong> '+s.deliveryNote : ''}
+          ${s.deliveryNote ? '<br><strong>Observação da entrega:</strong> '+escHtml(s.deliveryNote) : ''}
         </div>
       ` : ''}
 
@@ -2807,8 +2935,9 @@ function renderDashboard(){
 }
 
 $('exportAll').onclick=async()=>{
+  if(!canAccessTab('dashboard')) return alert('Você não tem permissão para esta aba.');
   const payload={
-    version:6,
+    version:7,
     exportedAt:new Date().toISOString(),
     catalog,
     purchases,
@@ -2823,10 +2952,14 @@ $('exportAll').onclick=async()=>{
   const now=new Date().toLocaleString('pt-BR');
   localStorage.setItem('mayron_erp_backup',now);
   $('backupInfo').textContent='Último backup exportado em: '+now;
+  await appendAuditLog('Painel & Backup','update','Exportou o arquivo de backup completo (JSON) do sistema.',`Operador: ${getCurrentActor()}`);
   toast('Backup completo exportado!');
 };
 
-$('importAllBtn').onclick=()=>$('importAllFile').click();
+$('importAllBtn').onclick=()=>{
+  if(!canAccessTab('dashboard')) return alert('Você não tem permissão para esta aba.');
+  $('importAllFile').click();
+};
 $('importAllFile').onchange=async e=>{
   try{
     const data=JSON.parse(await e.target.files[0].text());
@@ -2863,6 +2996,7 @@ $('importAllFile').onchange=async e=>{
     }else{
       throw Error('Formato inválido');
     }
+    await appendAuditLog('Painel & Backup','update','Restaurou dados no sistema a partir de um backup JSON.',`Operador: ${getCurrentActor()}`);
     await refreshAll();
     toast('Backup restaurado com sucesso!');
   }catch(err){
@@ -3166,23 +3300,7 @@ $('pCategorySelect').addEventListener('change', ()=>{
   }
 });
 
-async function refreshAll(){
-  catalog=await req('catalog','readonly',s=>s.getAll());
-  purchases=await req('purchases','readonly',s=>s.getAll());
-  sales=await req('sales','readonly',s=>s.getAll());
-
-  renderCatalog();
-  syncCategorySelectOptions($('pCategory')?.value);
-  renderPurchases();
-  renderStock();
-  renderSales();
-  renderDeliveries();
-  renderDashboard();
-}
-
-if($('dashYearFilter')) $('dashYearFilter').addEventListener('change',renderDashboard);
-if($('dashMonthFilter')) $('dashMonthFilter').addEventListener('change',renderDashboard);
-
+/* ==================== FIREBASE REALTIME & LOGS IMUTÁVEIS ==================== */
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDWQzyN4ovbDWnA5RSJ7dBih8ojHeOxjiU",
   authDomain: "mayron-vendas.firebaseapp.com",
@@ -3200,18 +3318,11 @@ let fbDb = null;
 let fbConnected = false;
 
 function getCurrentActor(){
+  if(activeSession && activeSession.displayName){
+    return toFirstAndLastName(activeSession.displayName);
+  }
   const saved = (localStorage.getItem(ACTOR_STORAGE_KEY) || '').trim();
-  return saved || 'Mayron';
-}
-
-function changeAuditActor(){
-  const cur = getCurrentActor();
-  const next = prompt('Quem está mexendo neste aparelho agora? (Ex.: Mayron, Parceiro)', cur);
-  if(next === null) return;
-  const clean = String(next).trim() || 'Mayron';
-  localStorage.setItem(ACTOR_STORAGE_KEY, clean);
-  updateActorBadgeUI();
-  toast('Operador definido como: ' + clean);
+  return saved || 'Mayron Silva';
 }
 
 function updateActorBadgeUI(){
@@ -3231,7 +3342,7 @@ function loadLocalAuditLogs(){
 
 function saveLocalAuditLogs(){
   try{
-    localStorage.setItem('mayron_vendas_audit_logs', JSON.stringify(auditLogs.slice(0, 500)));
+    localStorage.setItem('mayron_vendas_audit_logs', JSON.stringify(auditLogs.slice(0, 1000)));
   }catch{}
 }
 
@@ -3240,6 +3351,7 @@ async function appendAuditLog(category, actionType, description, details){
   const entry = {
     id: 'LOG-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
     actor: getCurrentActor(),
+    actorEmail: activeSession?.email || '',
     category: category || 'Sistema',
     actionType: actionType || 'update',
     description: description || 'Alteração registrada no sistema.',
@@ -3269,10 +3381,20 @@ function formatAuditDateTime(isoStr){
 }
 
 function actionBadgeHtml(actionType){
+  if(actionType === 'auth') return '<span class="pill accent">🔐 Acesso / Permissão</span>';
   if(actionType === 'create') return '<span class="pill good">+ Adição / Criação</span>';
   if(actionType === 'delete') return '<span class="pill bad">🗑 Exclusão / Cancelamento</span>';
   if(actionType === 'deliver') return '<span class="pill warn">✓ Entrega</span>';
   return '<span class="pill cyan">✎ Alteração</span>';
+}
+
+function toggleAuditDesc(logId, btn){
+  const el = $('auditDesc-' + logId);
+  if(!el) return;
+  const clamped = el.classList.toggle('clamped');
+  btn.classList.toggle('open', !clamped);
+  const lbl = btn.querySelector('span:first-child');
+  if(lbl) lbl.textContent = clamped ? 'Ampliar descrição' : 'Diminuir descrição';
 }
 
 function renderAuditLogs(){
@@ -3287,7 +3409,7 @@ function renderAuditLogs(){
   const ordered = [...auditLogs]
     .filter(item => {
       if(actFilter !== 'all' && item.actionType !== actFilter) return false;
-      const hay = [item.actor, item.category, item.description, item.details || ''].join(' ').toLocaleLowerCase('pt-BR');
+      const hay = [item.actor, item.actorEmail || '', item.category, item.description, item.details || ''].join(' ').toLocaleLowerCase('pt-BR');
       return hay.includes(q);
     })
     .sort((a, b) => {
@@ -3303,16 +3425,24 @@ function renderAuditLogs(){
 
   listEl.innerHTML = ordered.map((item, idx) => {
     const seqNum = ordered.length - idx;
+    const fullText = String(item.description || '');
+    const isLong = fullText.length > 130 || fullText.includes('\n');
+    const safeDomId = String(item.id || idx).replace(/[^a-zA-Z0-9_-]/g, '_');
     return `
       <div class="audit-card act-${escHtml(item.actionType || 'update')}">
         <div class="audit-top">
           <div>
-            <span class="audit-who">Alteração por ${escHtml(item.actor || 'Mayron')}</span>
+            <span class="audit-who">Alteração por ${escHtml(item.actor || 'Mayron Silva')}</span>
             <span class="note"> · #${seqNum} · ${escHtml(item.category || 'Geral')}</span>
           </div>
           <span class="audit-when">${escHtml(formatAuditDateTime(item.timestamp))}</span>
         </div>
-        <div class="audit-desc">${escHtml(item.description)}</div>
+        <div class="audit-desc ${isLong ? 'clamped' : ''}" id="auditDesc-${safeDomId}">${escHtml(fullText)}</div>
+        ${isLong ? `
+          <button type="button" class="desc-toggle-btn" onclick="toggleAuditDesc('${safeDomId}', this)">
+            <span>Ampliar descrição</span> <span class="chev">⌄</span>
+          </button>
+        ` : ''}
         ${item.details ? `<div class="audit-meta">${escHtml(item.details)}</div>` : ''}
         <div class="pills">${actionBadgeHtml(item.actionType)}</div>
       </div>
@@ -3323,7 +3453,7 @@ function renderAuditLogs(){
 function initFirebaseRealtimeSync(){
   const stEl = $('auditSyncStatus');
   if(!FIREBASE_CONFIG.apiKey || !FIREBASE_CONFIG.databaseURL){
-    if(stEl) stEl.textContent = 'Modo local ativo (adicione seu firebaseConfig do Firebase Spark para tempo real)';
+    if(stEl) stEl.textContent = 'Modo local ativo';
     return;
   }
   try{
@@ -3351,7 +3481,7 @@ function startFirebaseListeners(){
     if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
     fbDb = firebase.database();
     fbConnected = true;
-    if(stEl) stEl.textContent = '🟢 Firebase Realtime conectado (sem pausa por inatividade)';
+    if(stEl) stEl.textContent = '🟢 Firebase Realtime conectado';
 
     ['catalog','purchases','sales'].forEach(storeName => {
       fbDb.ref('mayron_vendas/' + storeName).on('value', async (snap) => {
@@ -3382,14 +3512,14 @@ function startFirebaseListeners(){
 
     fbDb.ref('mayron_vendas/accounts').on('value', (snap) => {
       const val = snap.val();
-      if(!val) return;
-      const remoteAccs = Object.values(val).filter(Boolean);
-      const merged = new Map();
-      [...accountsCache, ...remoteAccs].forEach(acc => {
-        if(acc && acc.email) merged.set(String(acc.email).toLowerCase(), acc);
-      });
-      accountsCache = [...merged.values()];
-      try{ localStorage.setItem(ACCOUNTS_LOCAL_KEY, JSON.stringify(accountsCache)); }catch{}
+      if(val && typeof val === 'object'){
+        const remoteAccs = Object.values(val).filter(Boolean);
+        accountsCache = remoteAccs;
+        try{ localStorage.setItem(ACCOUNTS_LOCAL_KEY, JSON.stringify(accountsCache)); }catch{}
+        enforceActiveSessionAccess();
+        renderPermissionsTab();
+        renderEmployeesTab();
+      }
     });
   }catch{
     if(stEl) stEl.textContent = 'Modo local ativo (verifique as credenciais do Firebase)';
@@ -3412,6 +3542,7 @@ async function removeRecordFromFirebase(storeName, id){
   }
 }
 
+/* ==================== HOOKS DE AUDITORIA ==================== */
 const _origSaveProductClick = $('saveProduct').onclick;
 $('saveProduct').onclick = async function(){
   const wasEditing = !!editProdId;
@@ -3423,14 +3554,14 @@ $('saveProduct').onclick = async function(){
     await appendAuditLog(
       'Precificações & Catálogo',
       'update',
-      `Foi editada a precificação/item "${nameInput}" (SKU: ${skuInput}) para o valor de ${chosenVal}.`,
+      `Editou a precificação/produto "${nameInput}" (SKU: ${skuInput}) para o preço de venda ${chosenVal}.`,
       `Ação executada por ${getCurrentActor()} na aba Precificações & Catálogo.`
     );
   }else{
     await appendAuditLog(
       'Precificações & Catálogo',
       'create',
-      `Foi adicionada uma nova precificação/item "${nameInput}" no SKU ${skuInput} com preço de venda em ${chosenVal}.`,
+      `Adicionou novo produto "${nameInput}" (SKU: ${skuInput}) com preço de venda em ${chosenVal}.`,
       `Ação executada por ${getCurrentActor()} na aba Precificações & Catálogo.`
     );
   }
@@ -3446,7 +3577,7 @@ deleteProduct = async function(id, name){
     await appendAuditLog(
       'Precificações & Catálogo',
       'delete',
-      `Item excluído na precificação: "${prod?.name || name || 'Produto'}"${skuTxt}.`,
+      `Excluiu do catálogo o produto "${prod?.name || name || 'Produto'}"${skuTxt}.`,
       `Ação executada por ${getCurrentActor()} na aba Precificações & Catálogo.`
     );
   }
@@ -3465,7 +3596,7 @@ $('savePurchase').onclick = async function(){
     await appendAuditLog(
       'Compras & Estoque',
       'create',
-      `Foi registrada a compra de ${qty}x "${prod?.name || 'Item'}"${prod?.sku?' (SKU: '+prod.sku+')':''} a ${fmt(unitCost)}/un. (${arrived?'entrou direto no estoque':'em trânsito'}).`,
+      `Registrou compra de ${qty}x "${prod?.name || 'Item'}"${prod?.sku?' (SKU: '+prod.sku+')':''} a ${fmt(unitCost)}/un. (${arrived?'entrou direto no estoque':'em trânsito'}).`,
       `Ação executada por ${getCurrentActor()} na aba Compras.`
     );
   }
@@ -3480,7 +3611,7 @@ markPurchaseArrived = async function(id){
     await appendAuditLog(
       'Estoque',
       'update',
-      `Chegada confirmada de ${p.qty}x "${prod?.name || 'Item'}"${prod?.sku?' (SKU: '+prod.sku+')':''} no estoque.`,
+      `Confirmou chegada de ${p.qty}x "${prod?.name || 'Item'}"${prod?.sku?' (SKU: '+prod.sku+')':''} no estoque.`,
       `Ação executada por ${getCurrentActor()} na aba Compras/Estoque.`
     );
   }
@@ -3496,7 +3627,7 @@ deletePurchase = async function(id){
     await appendAuditLog(
       'Compras',
       'delete',
-      `Foi excluído o registro de compra de ${p?.qty||1}x "${prod?.name || 'Item'}"${prod?.sku?' (SKU: '+prod.sku+')':''}.`,
+      `Excluiu o registro de compra de ${p?.qty||1}x "${prod?.name || 'Item'}"${prod?.sku?' (SKU: '+prod.sku+')':''}.`,
       `Ação executada por ${getCurrentActor()} na aba Compras.`
     );
   }
@@ -3514,7 +3645,7 @@ $('saveSale').onclick = async function(){
     await appendAuditLog(
       'Vendas',
       'create',
-      `Foi registrada uma venda para "${clientName}" (${itemsResumo}) no valor de ${fmt(createdSale?.receivedTotal||0)} via ${payMethod}.`,
+      `Registrou venda para "${clientName}" (${itemsResumo}) no valor de ${fmt(createdSale?.receivedTotal||0)} via ${payMethod}.`,
       `Ação executada por ${getCurrentActor()} na aba Vendas.`
     );
   }
@@ -3547,7 +3678,7 @@ cancelSale = async function(id){
     await appendAuditLog(
       'Vendas',
       'delete',
-      `Foi cancelada a venda de "${s.client}" (${itemsResumo}) e os itens retornaram ao estoque.`,
+      `Cancelou a venda de "${s.client}" (${itemsResumo}) e devolveu os itens ao estoque.`,
       `Ação executada por ${getCurrentActor()} na aba Vendas.`
     );
   }
@@ -3562,33 +3693,25 @@ deleteSale = async function(id){
     await appendAuditLog(
       'Vendas',
       'delete',
-      `Foi excluído definitivamente o registro de venda do cliente "${s?.client || 'Cliente'}".`,
+      `Excluiu definitivamente o registro de venda do cliente "${s?.client || 'Cliente'}".`,
       `Ação executada por ${getCurrentActor()} na aba Vendas.`
     );
   }
 };
 
-const _origRefreshAll = refreshAll;
-refreshAll = async function(){
-  await _origRefreshAll.apply(this, arguments);
-  updateActorBadgeUI();
-  renderAuditLogs();
-};
-
-if($('auditSearch')) $('auditSearch').addEventListener('input', renderAuditLogs);
-if($('auditActionFilter')) $('auditActionFilter').addEventListener('change', renderAuditLogs);
-
-const ACCOUNTS_LOCAL_KEY = 'mayron_vendas_accounts_v1';
-const SESSION_PERSISTENT_KEY = 'mayron_vendas_session_v1';
-const SESSION_VOLATILE_KEY = 'mayron_vendas_session_temp_v1';
-const FAILED_RESET_KEY = 'mayron_vendas_reset_attempts_v1';
+/* ==================== CONTROLE DE ACESSO, DONO, PERMISSÕES E FUNCIONÁRIOS ==================== */
+const ACCOUNTS_LOCAL_KEY = 'mayron_vendas_accounts_v2';
+const SESSION_PERSISTENT_KEY = 'mayron_vendas_session_v2';
+const SESSION_VOLATILE_KEY = 'mayron_vendas_session_temp_v2';
+const FAILED_LOGIN_KEY = 'mayron_vendas_login_attempts_v2';
+const FAILED_RESET_KEY = 'mayron_vendas_reset_attempts_v2';
 
 let accountsCache = [];
 let activeSession = null;
 
 function toFirstAndLastName(fullName){
   const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
-  if(parts.length === 0) return 'Mayron';
+  if(parts.length === 0) return 'Mayron Silva';
   if(parts.length === 1) return parts[0];
   return parts[0] + ' ' + parts[parts.length - 1];
 }
@@ -3683,6 +3806,101 @@ async function saveAccounts(list){
   }
 }
 
+function getCurrentUserAccount(){
+  if(!activeSession || !activeSession.email) return null;
+  return accountsCache.find(a => String(a.email || '').toLowerCase() === String(activeSession.email).toLowerCase()) || null;
+}
+
+function getAllowedTabsForAccount(acc){
+  if(!acc || acc.status !== 'approved') return [];
+  if(acc.role === 'owner' || acc.role === 'full'){
+    return [...ALL_TAB_KEYS];
+  }
+  const tabs = Array.isArray(acc.allowedTabs) ? acc.allowedTabs.filter(k => ALL_TAB_KEYS.includes(k)) : [];
+  return tabs;
+}
+
+function getAllowedTabsForCurrentUser(){
+  const acc = getCurrentUserAccount();
+  if(acc) return getAllowedTabsForAccount(acc);
+  if(activeSession && Array.isArray(activeSession.allowedTabs)) return activeSession.allowedTabs;
+  return [];
+}
+
+function canAccessTab(tabKey){
+  return getAllowedTabsForCurrentUser().includes(tabKey);
+}
+
+function roleLabel(role){
+  if(role === 'owner') return 'Dono';
+  if(role === 'full') return 'Acesso Total';
+  return 'Funcionário';
+}
+
+function showAuthBanner(boxId, msg, isInfo){
+  const el = $(boxId);
+  if(!el) return;
+  if(!msg){
+    el.classList.add('hidden');
+    el.textContent = '';
+    return;
+  }
+  el.textContent = msg;
+  el.className = 'auth-status-banner' + (isInfo ? ' info' : '');
+  el.classList.remove('hidden');
+}
+
+function syncNavigationPermissions(){
+  const allowed = getAllowedTabsForCurrentUser();
+  document.querySelectorAll('#navTabs .tab').forEach(btn => {
+    const t = btn.dataset.tab;
+    btn.classList.toggle('hidden', !allowed.includes(t));
+  });
+
+  if(allowed.length > 0 && !allowed.includes(currentActiveTab)){
+    activateTab(allowed[0]);
+  }else{
+    ALL_TAB_KEYS.forEach(t => {
+      const sec = $('tab-' + t);
+      if(sec) sec.classList.toggle('hidden', t !== currentActiveTab || !allowed.includes(t));
+    });
+    $('stickyBar').classList.toggle('hidden', currentActiveTab !== 'calc' || !allowed.includes('calc'));
+  }
+}
+
+function enforceActiveSessionAccess(){
+  if(!activeSession || !activeSession.email) return;
+  if(!accountsCache.length) return;
+  const acc = getCurrentUserAccount();
+  if(!acc || acc.status !== 'approved'){
+    activeSession = null;
+    try{
+      localStorage.removeItem(SESSION_PERSISTENT_KEY);
+      sessionStorage.removeItem(SESSION_VOLATILE_KEY);
+    }catch{}
+    applySessionUI();
+    setAuthMode('login');
+    showAuthBanner('loginBannerMsg', 'Seu acesso ao sistema foi revogado ou removido pelo administrador.', false);
+    return;
+  }
+  activeSession.role = acc.role || 'custom';
+  activeSession.allowedTabs = getAllowedTabsForAccount(acc);
+  activeSession.displayName = toFirstAndLastName(acc.fullName || acc.displayName || acc.email);
+  applySessionUI();
+}
+
+function syncAuthLockState(){
+  const isAuthenticated = !!(activeSession && activeSession.email);
+  if(!isAuthenticated){
+    document.body.classList.add('auth-locked');
+    $('authGate')?.classList.remove('hidden');
+  }else{
+    document.body.classList.remove('auth-locked');
+    $('authGate')?.classList.add('hidden');
+    syncNavigationPermissions();
+  }
+}
+
 function setAuthMode(mode){
   const isLogin = mode === 'login';
   const isSignup = mode === 'signup';
@@ -3692,30 +3910,24 @@ function setAuthMode(mode){
   $('forgotForm')?.classList.toggle('hidden', !isForgot);
   $('modeLoginBtn')?.classList.toggle('active', isLogin || isForgot);
   $('modeSignupBtn')?.classList.toggle('active', isSignup);
+  showAuthBanner('loginBannerMsg', '');
+  showAuthBanner('signupBannerMsg', '');
 
   if($('authSubtitle')){
-    if(isSignup) $('authSubtitle').textContent = 'Crie sua conta com nome completo, e-mail, data de nascimento, número e senha (mín. 6 caracteres).';
-    else if(isForgot) $('authSubtitle').textContent = 'Confirme seu e-mail, data de nascimento e número de contato cadastrados para definir uma nova senha.';
-    else $('authSubtitle').textContent = 'Você pode usar o sistema direto ou entrar com sua conta para registrar seu nome nos logs.';
+    if(isSignup) $('authSubtitle').textContent = 'Preencha seus dados. Após criar a conta, o acesso aguarda autorização do Dono.';
+    else if(isForgot) $('authSubtitle').textContent = 'Confirme seus dados cadastrados para definir uma nova senha.';
+    else $('authSubtitle').textContent = 'Faça login para acessar o sistema ou crie sua conta para solicitar autorização de uso.';
   }
   initPasswordEyeButtons();
 }
 
-function openAuthGate(mode){
-  setAuthMode(mode || 'login');
-  $('authGate')?.classList.remove('hidden');
-  initPasswordEyeButtons();
-}
-
-function closeAuthGate(){
-  $('authGate')?.classList.add('hidden');
-}
-
 function applySessionUI(){
   const disp = $('sessionUserDisplay');
+  const roleBadge = $('sessionRoleBadge');
   const logoutBtn = $('logoutBtn');
   if(activeSession && activeSession.displayName){
     if(disp) disp.textContent = activeSession.displayName;
+    if(roleBadge) roleBadge.textContent = roleLabel(activeSession.role);
     localStorage.setItem(ACTOR_STORAGE_KEY, activeSession.displayName);
     logoutBtn?.classList.remove('hidden');
   }else{
@@ -3723,6 +3935,7 @@ function applySessionUI(){
     logoutBtn?.classList.add('hidden');
   }
   updateActorBadgeUI();
+  syncAuthLockState();
 }
 
 function restoreSavedSession(){
@@ -3732,6 +3945,7 @@ function restoreSavedSession(){
       const parsed = JSON.parse(tempRaw);
       if(parsed && parsed.email){
         activeSession = parsed;
+        enforceActiveSessionAccess();
         applySessionUI();
         return;
       }
@@ -3741,6 +3955,7 @@ function restoreSavedSession(){
       const parsed = JSON.parse(permRaw);
       if(parsed && parsed.email){
         activeSession = parsed;
+        enforceActiveSessionAccess();
         applySessionUI();
         return;
       }
@@ -3750,93 +3965,30 @@ function restoreSavedSession(){
   applySessionUI();
 }
 
-function logoutCurrentUser(){
+async function logoutCurrentUser(){
+  const who = getCurrentActor();
+  await appendAuditLog('Acesso & Segurança', 'auth', `Encerrou a sessão no sistema (${who}).`, `E-mail: ${activeSession?.email || '—'}`);
   activeSession = null;
   try{
     localStorage.removeItem(SESSION_PERSISTENT_KEY);
     sessionStorage.removeItem(SESSION_VOLATILE_KEY);
   }catch{}
   applySessionUI();
-  toast('Você saiu da conta (acesso livre mantido).');
-}
-
-async function handleSignupSubmit(ev){
-  ev.preventDefault();
-  loadLocalAccounts();
-  const fullName = String($('signupFullName').value || '').trim();
-  const email = String($('signupEmail').value || '').trim().toLowerCase();
-  const birthDate = String($('signupBirthDate').value || '').trim();
-  const phone = String($('signupPhone').value || '').trim();
-  const password = String($('signupPassword').value || '');
-
-  const nameParts = fullName.split(/\s+/).filter(Boolean);
-  if(nameParts.length < 2){
-    return alert('Digite seu nome completo (pelo menos nome e sobrenome).');
-  }
-  if(!email || !email.includes('@')){
-    return alert('Informe um e-mail válido.');
-  }
-  if(!birthDate){
-    return alert('Informe sua data de nascimento.');
-  }
-  if(!isValidBrazilianMobilePhone(phone)){
-    return alert('Digite o número no formato DDD + 9 + número, ex.: (92) 98428-1938.');
-  }
-  if(password.length < 6){
-    return alert('A senha deve ter no mínimo 6 caracteres.');
-  }
-  if(accountsCache.some(a => String(a.email || '').toLowerCase() === email)){
-    return alert('Já existe uma conta cadastrada com este e-mail.');
-  }
-
-  const salt = Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
-  const passwordHash = await hashPasswordSalted(password, salt);
-  const displayName = toFirstAndLastName(fullName);
-
-  const newAccount = {
-    id: 'ACC-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-    fullName,
-    displayName,
-    email,
-    birthDate,
-    phone,
-    phoneDigits: normalizePhoneDigits(phone),
-    salt,
-    passwordHash,
-    createdAt: new Date().toISOString()
-  };
-
-  await saveAccounts([...accountsCache, newAccount]);
-  $('signupForm').reset();
-  updatePasswordStrengthUI();
   setAuthMode('login');
-  $('loginEmail').value = email;
-  toast('Conta criada! Agora faça login com seu e-mail e senha.');
+  toast('Sessão encerrada.');
 }
 
-async function handleLoginSubmit(ev){
-  ev.preventDefault();
-  loadLocalAccounts();
-  const email = String($('loginEmail').value || '').trim().toLowerCase();
-  const password = String($('loginPassword').value || '');
-  const stayConnected = !!$('loginStayConnected')?.checked;
-
-  const acc = accountsCache.find(a => String(a.email || '').toLowerCase() === email);
-  if(!acc){
-    return alert('E-mail ou senha inválidos.');
-  }
-  const computedHash = await hashPasswordSalted(password, acc.salt || '');
-  if(computedHash !== acc.passwordHash){
-    return alert('E-mail ou senha inválidos.');
-  }
-
+async function completeLoginWithAccount(acc, stayConnected, isFirstOwnerSetup){
   const displayName = toFirstAndLastName(acc.fullName || acc.displayName || acc.email);
+  const allowedTabs = getAllowedTabsForAccount(acc);
   activeSession = {
     email: acc.email,
     fullName: acc.fullName || displayName,
     displayName,
+    role: acc.role || 'custom',
+    allowedTabs,
     loggedAt: new Date().toISOString(),
-    persistent: stayConnected
+    persistent: !!stayConnected
   };
 
   try{
@@ -3850,8 +4002,144 @@ async function handleLoginSubmit(ev){
   }catch{}
 
   applySessionUI();
-  closeAuthGate();
+  if(allowedTabs.length){
+    activateTab(allowedTabs[0]);
+  }
+  await refreshAll();
+  await appendAuditLog(
+    'Acesso & Segurança',
+    'auth',
+    isFirstOwnerSetup
+      ? `Conta principal de Dono criada e autenticada: "${acc.fullName}" (${acc.email}).`
+      : `Realizou login no sistema (${roleLabel(acc.role)}).`,
+    `Operador: ${displayName} · E-mail: ${acc.email}`
+  );
   toast('Bem-vindo(a), ' + displayName + '!');
+}
+
+function isOwnerNameMatch(fullName){
+  const norm = String(fullName || '').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return norm.includes('mayron') && (norm.includes('silva') || norm.includes('viturino') || norm.includes('victor'));
+}
+
+async function handleSignupSubmit(ev){
+  ev.preventDefault();
+  loadLocalAccounts();
+  showAuthBanner('signupBannerMsg', '');
+
+  const fullName = String($('signupFullName').value || '').trim();
+  const email = String($('signupEmail').value || '').trim().toLowerCase();
+  const birthDate = String($('signupBirthDate').value || '').trim();
+  const phone = String($('signupPhone').value || '').trim();
+  const password = String($('signupPassword').value || '');
+
+  const nameParts = fullName.split(/\s+/).filter(Boolean);
+  if(nameParts.length < 2){
+    return showAuthBanner('signupBannerMsg', 'Digite seu nome completo (pelo menos nome e sobrenome).', false);
+  }
+  if(!email || !email.includes('@')){
+    return showAuthBanner('signupBannerMsg', 'Informe um e-mail válido.', false);
+  }
+  if(!birthDate){
+    return showAuthBanner('signupBannerMsg', 'Informe sua data de nascimento.', false);
+  }
+  if(!isValidBrazilianMobilePhone(phone)){
+    return showAuthBanner('signupBannerMsg', 'Digite o número no formato DDD + 9 + número, ex.: (92) 98428-1938.', false);
+  }
+  if(password.length < 6){
+    return showAuthBanner('signupBannerMsg', 'A senha deve ter no mínimo 6 caracteres.', false);
+  }
+  if(accountsCache.some(a => String(a.email || '').toLowerCase() === email)){
+    return showAuthBanner('signupBannerMsg', 'Já existe uma conta cadastrada com este e-mail.', false);
+  }
+
+  const salt = Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+  const passwordHash = await hashPasswordSalted(password, salt);
+  const displayName = toFirstAndLastName(fullName);
+
+  const hasOwnerAlready = accountsCache.some(a => a.role === 'owner' && a.status === 'approved');
+  const shouldBecomeOwner = !hasOwnerAlready && (accountsCache.length === 0 || isOwnerNameMatch(fullName));
+
+  const newAccount = {
+    id: 'ACC-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    fullName,
+    displayName,
+    email,
+    birthDate,
+    phone,
+    phoneDigits: normalizePhoneDigits(phone),
+    salt,
+    passwordHash,
+    status: shouldBecomeOwner ? 'approved' : 'pending',
+    role: shouldBecomeOwner ? 'owner' : 'custom',
+    allowedTabs: shouldBecomeOwner ? [...ALL_TAB_KEYS] : [],
+    createdAt: new Date().toISOString()
+  };
+
+  await saveAccounts([...accountsCache, newAccount]);
+  $('signupForm').reset();
+  updatePasswordStrengthUI();
+
+  if(shouldBecomeOwner){
+    await completeLoginWithAccount(newAccount, true, true);
+  }else{
+    await appendAuditLog(
+      'Permissões & Acesso',
+      'auth',
+      `Nova solicitação de cadastro enviada por "${fullName}" (${email}) — aguardando aprovação.`,
+      `Contato: ${phone} · Nascimento: ${formatDateBR(birthDate)}`
+    );
+    setAuthMode('login');
+    $('loginEmail').value = email;
+    showAuthBanner('loginBannerMsg', 'Cadastro enviado! Aguardando confirmação de permissão de uso do aplicativo pelo administrador.', true);
+  }
+}
+
+async function handleLoginSubmit(ev){
+  ev.preventDefault();
+  loadLocalAccounts();
+  showAuthBanner('loginBannerMsg', '');
+
+  let lockInfo = { count: 0, until: 0 };
+  try{
+    const raw = sessionStorage.getItem(FAILED_LOGIN_KEY);
+    if(raw) lockInfo = JSON.parse(raw);
+  }catch{}
+  if(lockInfo.until && Date.now() < lockInfo.until){
+    const secs = Math.ceil((lockInfo.until - Date.now()) / 1000);
+    return showAuthBanner('loginBannerMsg', `Muitas tentativas incorretas. Aguarde ${secs}s para tentar novamente.`, false);
+  }
+
+  const email = String($('loginEmail').value || '').trim().toLowerCase();
+  const password = String($('loginPassword').value || '');
+  const stayConnected = !!$('loginStayConnected')?.checked;
+
+  const acc = accountsCache.find(a => String(a.email || '').toLowerCase() === email);
+  if(!acc){
+    return showAuthBanner('loginBannerMsg', 'E-mail ou senha inválidos.', false);
+  }
+
+  const computedHash = await hashPasswordSalted(password, acc.salt || '');
+  if(computedHash !== acc.passwordHash){
+    lockInfo.count = (lockInfo.count || 0) + 1;
+    if(lockInfo.count >= 5){
+      lockInfo.until = Date.now() + 30000;
+      lockInfo.count = 0;
+    }
+    try{ sessionStorage.setItem(FAILED_LOGIN_KEY, JSON.stringify(lockInfo)); }catch{}
+    return showAuthBanner('loginBannerMsg', 'E-mail ou senha inválidos.', false);
+  }
+
+  try{ sessionStorage.removeItem(FAILED_LOGIN_KEY); }catch{}
+
+  if(acc.status === 'pending'){
+    return showAuthBanner('loginBannerMsg', 'Acesso bloqueado: aguardando confirmação de permissão de uso do aplicativo pelo administrador.', false);
+  }
+  if(acc.status !== 'approved'){
+    return showAuthBanner('loginBannerMsg', 'Esta conta não possui autorização ativa para acessar o sistema.', false);
+  }
+
+  await completeLoginWithAccount(acc, stayConnected, false);
 }
 
 async function handleForgotSubmit(ev){
@@ -3900,36 +4188,297 @@ async function handleForgotSubmit(ev){
   $('forgotForm').reset();
   setAuthMode('login');
   $('loginEmail').value = email;
-  toast('Senha redefinida com sucesso! Faça login com a nova senha.');
+  showAuthBanner('loginBannerMsg', 'Senha redefinida com sucesso! Faça login com a nova senha.', true);
 }
 
-getCurrentActor = function(){
-  if(activeSession && activeSession.displayName){
-    return toFirstAndLastName(activeSession.displayName);
+/* ==================== ABA 8: PERMISSÕES (APROVAR / RECUSAR SOLICITAÇÕES) ==================== */
+async function approveAccountRequest(accId){
+  if(!canAccessTab('permissions')) return alert('Você não tem permissão para gerenciar solicitações.');
+  const idx = accountsCache.findIndex(a => a.id === accId);
+  if(idx === -1) return;
+
+  const roleSel = document.getElementById('approveRole-' + accId);
+  const selectedRole = roleSel ? roleSel.value : 'custom';
+  const defaultTabs = selectedRole === 'full' ? [...ALL_TAB_KEYS] : ['calc','purchases','stock','sales','deliveries'];
+
+  const updated = [...accountsCache];
+  updated[idx] = {
+    ...updated[idx],
+    status: 'approved',
+    role: selectedRole,
+    allowedTabs: defaultTabs,
+    approvedBy: getCurrentActor(),
+    approvedAt: new Date().toISOString()
+  };
+
+  await saveAccounts(updated);
+  await appendAuditLog(
+    'Permissões',
+    'auth',
+    `Aprovou o acesso de "${updated[idx].fullName}" (${updated[idx].email}) como ${roleLabel(selectedRole)}.`,
+    `Autorizado por ${getCurrentActor()} na aba Permissões. Abas liberadas inicialmente: ${defaultTabs.map(k => SYSTEM_TABS.find(t=>t.key===k)?.label || k).join(', ')}.`
+  );
+  renderPermissionsTab();
+  renderEmployeesTab();
+  toast('Acesso aprovado para ' + updated[idx].displayName + '!');
+}
+
+async function rejectAccountRequest(accId){
+  if(!canAccessTab('permissions')) return alert('Você não tem permissão para gerenciar solicitações.');
+  const target = accountsCache.find(a => a.id === accId);
+  if(!target) return;
+  if(!confirm(`Recusar e excluir a solicitação de cadastro de "${target.fullName}" (${target.email})?`)) return;
+
+  const updated = accountsCache.filter(a => a.id !== accId);
+  await saveAccounts(updated);
+  await appendAuditLog(
+    'Permissões',
+    'delete',
+    `Recusou e excluiu a solicitação de acesso de "${target.fullName}" (${target.email}).`,
+    `Ação executada por ${getCurrentActor()} na aba Permissões.`
+  );
+  renderPermissionsTab();
+  renderEmployeesTab();
+  toast('Solicitação recusada e removida.');
+}
+
+function renderPermissionsTab(){
+  const pending = accountsCache.filter(a => a.status === 'pending');
+  const approved = accountsCache.filter(a => a.status === 'approved');
+
+  if($('bPendingUsers')) $('bPendingUsers').textContent = pending.length;
+  if($('permPendingCount')) $('permPendingCount').textContent = pending.length;
+  if($('permApprovedCount')) $('permApprovedCount').textContent = approved.length;
+
+  const listEl = $('pendingRequestsList');
+  if(!listEl) return;
+
+  const q = ($('permSearch')?.value || '').toLocaleLowerCase('pt-BR').trim();
+  const filtered = pending.filter(a => {
+    const hay = [a.fullName, a.email, a.phone].join(' ').toLocaleLowerCase('pt-BR');
+    return hay.includes(q);
+  }).sort((a,b) => (b.createdAt||'').localeCompare(a.createdAt||''));
+
+  if(!filtered.length){
+    listEl.innerHTML = '<div class="empty">Nenhuma solicitação de acesso pendente no momento.</div>';
+    return;
   }
-  const saved = (localStorage.getItem(ACTOR_STORAGE_KEY) || '').trim();
-  return saved || 'Mayron';
+
+  listEl.innerHTML = filtered.map(acc => `
+    <div class="staff-card">
+      <div class="staff-header">
+        <div>
+          <div class="staff-name">${escHtml(acc.fullName)}</div>
+          <div class="stack-line">E-mail: <strong>${escHtml(acc.email)}</strong></div>
+          <div class="stack-line">Contato: <strong>${escHtml(acc.phone || '—')}</strong> · Nascimento: <strong>${escHtml(formatDateBR(acc.birthDate))}</strong></div>
+          <div class="stack-line">Solicitado em: <strong>${escHtml(formatAuditDateTime(acc.createdAt))}</strong></div>
+        </div>
+        <span class="pill warn">⏳ Aguardando aprovação</span>
+      </div>
+
+      <div class="field" style="margin-bottom:10px">
+        <label>Nível inicial ao liberar acesso</label>
+        <select id="approveRole-${escHtml(acc.id)}">
+          <option value="custom">Funcionário (selecionar abas na aba Funcionários)</option>
+          <option value="full">Acesso Total (todas as abas liberadas)</option>
+        </select>
+      </div>
+
+      <div class="card-actions" style="margin-top:8px">
+        <button type="button" class="copy-btn" onclick="approveAccountRequest('${escHtml(acc.id)}')">✓ Permitir Login</button>
+        <button type="button" class="danger-btn" onclick="rejectAccountRequest('${escHtml(acc.id)}')">✕ Recusar Cadastro</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ==================== ABA 9: FUNCIONÁRIOS (ABAS LIBERADAS E EXCLUSÃO) ==================== */
+function onEmployeeRoleSelectChange(accId){
+  const roleSel = document.getElementById('empRole-' + accId);
+  const gridEl = document.getElementById('empTabsGrid-' + accId);
+  if(!roleSel || !gridEl) return;
+  const isFull = roleSel.value === 'full' || roleSel.value === 'owner';
+  gridEl.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+    if(isFull) cb.checked = true;
+    cb.disabled = isFull;
+  });
+}
+
+async function saveEmployeePermissions(accId){
+  if(!canAccessTab('employees')) return alert('Você não tem permissão para editar funcionários.');
+  const idx = accountsCache.findIndex(a => a.id === accId);
+  if(idx === -1) return;
+  const target = accountsCache[idx];
+  if(target.role === 'owner'){
+    return alert('A conta principal do Dono já possui acesso total permanente.');
+  }
+
+  const roleSel = document.getElementById('empRole-' + accId);
+  const newRole = roleSel ? roleSel.value : 'custom';
+
+  let selectedTabs = [];
+  if(newRole === 'full'){
+    selectedTabs = [...ALL_TAB_KEYS];
+  }else{
+    const gridEl = document.getElementById('empTabsGrid-' + accId);
+    if(gridEl){
+      gridEl.querySelectorAll('input[type="checkbox"]:checked').forEach(cb => {
+        if(ALL_TAB_KEYS.includes(cb.value)) selectedTabs.push(cb.value);
+      });
+    }
+  }
+
+  const updated = [...accountsCache];
+  updated[idx] = {
+    ...target,
+    role: newRole,
+    allowedTabs: selectedTabs,
+    updatedBy: getCurrentActor(),
+    updatedAt: new Date().toISOString()
+  };
+
+  await saveAccounts(updated);
+  enforceActiveSessionAccess();
+
+  const tabNames = selectedTabs.length
+    ? selectedTabs.map(k => SYSTEM_TABS.find(t=>t.key===k)?.label || k).join(', ')
+    : 'Nenhuma aba selecionada';
+
+  await appendAuditLog(
+    'Funcionários',
+    'update',
+    `Atualizou permissões de "${target.fullName}" (${target.email}) para ${roleLabel(newRole)}.`,
+    `Alterado por ${getCurrentActor()}. Abas liberadas (ver e editar): ${tabNames}.`
+  );
+
+  renderEmployeesTab();
+  toast('Permissões atualizadas para ' + target.displayName + '!');
+}
+
+async function deleteEmployeeAccount(accId){
+  if(!canAccessTab('employees')) return alert('Você não tem permissão para excluir funcionários.');
+  const target = accountsCache.find(a => a.id === accId);
+  if(!target) return;
+  if(target.role === 'owner'){
+    return alert('Não é possível excluir a conta principal do Dono.');
+  }
+  if(!confirm(`Excluir permanentemente o funcionário "${target.fullName}" (${target.email})?\nEle perderá o acesso imediatamente e não conseguirá mais entrar mesmo com e-mail e senha.`)) return;
+
+  const updated = accountsCache.filter(a => a.id !== accId);
+  await saveAccounts(updated);
+  enforceActiveSessionAccess();
+
+  await appendAuditLog(
+    'Funcionários',
+    'delete',
+    `Excluiu o cadastro e revogou o acesso do funcionário "${target.fullName}" (${target.email}).`,
+    `Excluído por ${getCurrentActor()} na aba Funcionários. Login bloqueado imediatamente.`
+  );
+
+  renderPermissionsTab();
+  renderEmployeesTab();
+  toast('Funcionário excluído e acesso bloqueado!');
+}
+
+function renderEmployeesTab(){
+  const approved = accountsCache.filter(a => a.status === 'approved');
+  if($('bEmployees')) $('bEmployees').textContent = approved.length;
+
+  const listEl = $('employeesList');
+  if(!listEl) return;
+
+  const q = ($('empSearch')?.value || '').toLocaleLowerCase('pt-BR').trim();
+  const rFilter = $('empRoleFilter')?.value || 'all';
+
+  const filtered = approved.filter(acc => {
+    const r = acc.role || 'custom';
+    if(rFilter !== 'all' && r !== rFilter) return false;
+    const hay = [acc.fullName, acc.email, acc.phone, roleLabel(r)].join(' ').toLocaleLowerCase('pt-BR');
+    return hay.includes(q);
+  }).sort((a,b) => {
+    if(a.role === 'owner') return -1;
+    if(b.role === 'owner') return 1;
+    return (a.fullName || '').localeCompare(b.fullName || '');
+  });
+
+  if(!filtered.length){
+    listEl.innerHTML = '<div class="empty">Nenhum funcionário encontrado neste filtro.</div>';
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(acc => {
+    const isOwner = acc.role === 'owner';
+    const isFull = isOwner || acc.role === 'full';
+    const userTabs = isFull ? ALL_TAB_KEYS : (Array.isArray(acc.allowedTabs) ? acc.allowedTabs : []);
+    const safeId = escHtml(acc.id);
+
+    return `
+      <div class="staff-card">
+        <div class="staff-header">
+          <div>
+            <div class="staff-name">${escHtml(acc.fullName)}</div>
+            <div class="stack-line">E-mail: <strong>${escHtml(acc.email)}</strong> · Contato: <strong>${escHtml(acc.phone || '—')}</strong></div>
+            <div class="stack-line">Nome nos logs: <strong>${escHtml(toFirstAndLastName(acc.fullName))}</strong></div>
+          </div>
+          <span class="pill ${isOwner ? 'accent' : (isFull ? 'good' : 'cyan')}">${escHtml(roleLabel(acc.role))}</span>
+        </div>
+
+        ${isOwner ? `
+          <div class="note">Conta principal do Dono do sistema: todas as abas (incluindo Permissões, Funcionários e Histórico) ficam sempre liberadas.</div>
+        ` : `
+          <div class="field" style="margin-bottom:8px">
+            <label>Nível de acesso do funcionário</label>
+            <select id="empRole-${safeId}" onchange="onEmployeeRoleSelectChange('${safeId}')">
+              <option value="custom" ${acc.role==='custom'?'selected':''}>Funcionário (escolher abas que pode ver e editar)</option>
+              <option value="full" ${acc.role==='full'?'selected':''}>Acesso Total (todas as abas, incluindo Permissões e Funcionários)</option>
+            </select>
+          </div>
+
+          <label style="margin-top:8px">Abas liberadas para ver e editar (abas desmarcadas ficam ocultas):</label>
+          <div class="perm-grid" id="empTabsGrid-${safeId}">
+            ${SYSTEM_TABS.map(t => `
+              <label class="perm-check">
+                <input type="checkbox" value="${escHtml(t.key)}" ${userTabs.includes(t.key)?'checked':''} ${isFull?'disabled':''}>
+                <span>${escHtml(t.label)}</span>
+              </label>
+            `).join('')}
+          </div>
+
+          <div class="card-actions" style="margin-top:12px">
+            <button type="button" class="copy-btn" onclick="saveEmployeePermissions('${safeId}')">Salvar Permissões</button>
+            <button type="button" class="danger-btn" onclick="deleteEmployeeAccount('${safeId}')">Excluir Funcionário</button>
+          </div>
+        `}
+      </div>
+    `;
+  }).join('');
+}
+
+const _origRefreshAll = refreshAll;
+refreshAll = async function(){
+  await _origRefreshAll.apply(this, arguments);
+  updateActorBadgeUI();
+  renderAuditLogs();
+  renderPermissionsTab();
+  renderEmployeesTab();
+  syncNavigationPermissions();
 };
 
-changeAuditActor = function(){
-  if(activeSession && activeSession.displayName){
-    return toast('Operador vinculado à conta logada: ' + toFirstAndLastName(activeSession.displayName));
-  }
-  const cur = getCurrentActor();
-  const next = prompt('Quem está mexendo neste aparelho agora? (Ex.: Mayron, Parceiro)', cur);
-  if(next === null) return;
-  const clean = String(next).trim() || 'Mayron';
-  localStorage.setItem(ACTOR_STORAGE_KEY, clean);
-  applySessionUI();
-  toast('Operador definido como: ' + clean);
-};
+if($('auditSearch')) $('auditSearch').addEventListener('input', renderAuditLogs);
+if($('auditActionFilter')) $('auditActionFilter').addEventListener('change', renderAuditLogs);
+if($('permSearch')) $('permSearch').addEventListener('input', renderPermissionsTab);
+if($('empSearch')) $('empSearch').addEventListener('input', renderEmployeesTab);
+if($('empRoleFilter')) $('empRoleFilter').addEventListener('change', renderEmployeesTab);
 
+/* ==================== INICIALIZAÇÃO ==================== */
 loadLocalAccounts();
 loadLocalAuditLogs();
 restoreSavedSession();
 initPasswordEyeButtons();
 updateActorBadgeUI();
 renderAuditLogs();
+renderPermissionsTab();
+renderEmployeesTab();
 initFirebaseRealtimeSync();
 
 openDB().then(async()=>{
@@ -3944,6 +4493,7 @@ openDB().then(async()=>{
   onPurchaseProductChange();
   onSaleSelectChange();
   initPasswordEyeButtons();
+  syncAuthLockState();
 }).catch(()=>alert('Não foi possível abrir o banco de dados local. Use Chrome ou Safari atualizado.'));
 </script>
 </body>
