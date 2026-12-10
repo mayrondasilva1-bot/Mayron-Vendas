@@ -3605,7 +3605,7 @@ $('savePurchase').onclick = async function(){
 const _origMarkPurchaseArrived = markPurchaseArrived;
 markPurchaseArrived = async function(id){
   const p = purchases.find(x => x.id === id);
-  const prod = p ? catalog.find(c => c.id === Number(p.productId)) : null;
+  const prod = p ? catalog.find(c => Number(c.id) === Number(p.productId)) : null;
   await _origMarkPurchaseArrived.apply(this, arguments);
   if(p){
     await appendAuditLog(
@@ -3620,7 +3620,7 @@ markPurchaseArrived = async function(id){
 const _origDeletePurchase = deletePurchase;
 deletePurchase = async function(id){
   const p = purchases.find(x => x.id === id);
-  const prod = p ? catalog.find(c => c.id === Number(p.productId)) : null;
+  const prod = p ? catalog.find(c => Number(c.id) === Number(p.productId)) : null;
   const beforeLen = purchases.length;
   await _origDeletePurchase.apply(this, arguments);
   if(purchases.length < beforeLen){
@@ -4454,15 +4454,23 @@ function renderEmployeesTab(){
   }).join('');
 }
 
-const _origRefreshAll = refreshAll;
-refreshAll = async function(){
-  await _origRefreshAll.apply(this, arguments);
+async function refreshAll(){
+  catalog = await req('catalog','readonly',s=>s.getAll());
+  purchases = await req('purchases','readonly',s=>s.getAll());
+  sales = await req('sales','readonly',s=>s.getAll());
+  syncCategorySelectOptions();
+  renderCatalog();
+  renderPurchases();
+  renderStock();
+  renderSales();
+  renderDeliveries();
+  renderDashboard();
   updateActorBadgeUI();
   renderAuditLogs();
   renderPermissionsTab();
   renderEmployeesTab();
   syncNavigationPermissions();
-};
+}
 
 if($('auditSearch')) $('auditSearch').addEventListener('input', renderAuditLogs);
 if($('auditActionFilter')) $('auditActionFilter').addEventListener('change', renderAuditLogs);
