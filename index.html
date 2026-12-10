@@ -1432,6 +1432,7 @@ button:active{transform:scale(.98)}
         <select id="auditActionFilter">
           <option value="all">Todas as ações</option>
           <option value="auth">Acessos &amp; Permissões</option>
+          <option value="login_only">Apenas logins</option>
           <option value="create">Criações / Adições</option>
           <option value="update">Edições / Alterações</option>
           <option value="deliver">Entregas concluídas</option>
@@ -2031,6 +2032,14 @@ $('saveProduct').onclick=async()=>{
   const savedId = await req('catalog','readwrite',s=>s.put(item));
   item.id = item.id || savedId;
   await pushRecordToFirebase('catalog', item);
+  await appendAuditLog('Catálogo', editProdId ? 'update' : 'create', {
+    entity: 'Catálogo',
+    action: editProdId ? 'editou produto' : 'cadastrou produto',
+    target: item.name + (item.color ? ' (' + item.color + ')' : ''),
+    sku: item.sku,
+    values: `Custo: ${fmt(item.cost)} · Venda: ${fmt(item.chosen)} · Lucro est.: ${fmt(item.profit)} · Categoria: ${item.category}`,
+    extraLines: item.notes ? ['Descrição do produto: ' + item.notes] : []
+  });
   clearProductForm(true);
   await refreshAll();
   toast('Produto salvo no catálogo!');
@@ -2078,8 +2087,15 @@ async function deleteProduct(id,name){
   const hasSale=sales.some(s=>(s.items||[]).some(i=>Number(i.productId)===Number(id)));
   const warnTxt=(hasPur||hasSale)?'\nAtenção: este produto já possui histórico de compras ou vendas registrado.':'';
   if(!confirm('Excluir "'+name+'" do catálogo?'+warnTxt)) return;
+  const delItem = catalog.find(z=>Number(z.id)===Number(id));
   await req('catalog','readwrite',s=>s.delete(id));
   await removeRecordFromFirebase('catalog', id);
+  await appendAuditLog('Catálogo', 'delete', {
+    entity: 'Catálogo',
+    action: 'excluiu produto',
+    target: delItem ? (delItem.name + (delItem.color ? ' (' + delItem.color + ')' : '')) : name,
+    sku: delItem?.sku || ''
+  });
   if(editProdId===id) clearProductForm(true);
   await refreshAll();
   toast('Produto removido do catálogo.');
@@ -2254,6 +2270,20 @@ $('savePurchase').onclick=async()=>{
   const addedId = await req('purchases','readwrite',s=>s.add(purRec));
   purRec.id = addedId;
   await pushRecordToFirebase('purchases', purRec);
+  const purProd = catalog.find(c=>Number(c.id)===Number(prodId));
+  await appendAuditLog('Compras', 'create', {
+    entity: 'Compras',
+    action: arrivalDate ? 'registrou compra recebida (no estoque)' : 'registrou compra em trânsito',
+    target: purProd ? (purProd.name + (purProd.color ? ' (' + purProd.color + ')' : '')) : ('Produto #' + prodId),
+    sku: purProd?.sku || '',
+    qty: qty + ' un.',
+    values: `Custo unit.: ${fmt(unitCost)} · Total: ${fmt(qty*unitCost)} · Venda prevista: ${fmt(salePrice)}`,
+    extraLines: [
+      `Pedido: ${formatDateBR(orderDate)} · Chegada: ${arrivalDate ? formatDateBR(arrivalDate) : 'Em trânsito'}`,
+      tracking ? `Rastreio/Loja: ${tracking}` : '',
+      purProd?.notes ? `Descrição do item: ${purProd.notes}` : ''
+    ].filter(Boolean)
+  });
 
   $('purQty').value=1;
   $('purArrivalDate').value='';
@@ -2275,6 +2305,15 @@ async function markPurchaseArrived(id){
   ensureRecordCloudId('purchases', p);
   await req('purchases','readwrite',s=>s.put(p));
   await pushRecordToFirebase('purchases', p);
+  const arrProd = catalog.find(c=>Number(c.id)===Number(p.productId));
+  await appendAuditLog('Compras / Estoque', 'update', {
+    entity: 'Compras / Estoque',
+    action: 'confirmou chegada de compra no estoque',
+    target: arrProd ? (arrProd.name + (arrProd.color ? ' (' + arrProd.color + ')' : '')) : ('Produto #' + p.productId),
+    sku: arrProd?.sku || '',
+    qty: (p.qty||0) + ' un.',
+    values: `Custo unit.: ${fmt(p.unitCost)} · Total: ${fmt((p.qty||0)*(p.unitCost||0))}`
+  });
   await refreshAll();
   toast('Chegada confirmada! Itens adicionados ao Estoque.');
 }
@@ -2282,8 +2321,17 @@ async function markPurchaseArrived(id){
 async function deletePurchase(id){
   if(!canAccessTab('purchases')) return alert('Você não tem permissão para esta aba.');
   if(!confirm('Excluir este registro de compra?')) return;
+  const delPur = purchases.find(x=>Number(x.id)===Number(id));
+  const delPurProd = delPur ? catalog.find(c=>Number(c.id)===Number(delPur.productId)) : null;
   await req('purchases','readwrite',s=>s.delete(id));
   await removeRecordFromFirebase('purchases', id);
+  await appendAuditLog('Compras', 'delete', {
+    entity: 'Compras',
+    action: 'excluiu registro de compra',
+    target: delPurProd ? (delPurProd.name + (delPurProd.color ? ' (' + delPurProd.color + ')' : '')) : ('Compra #' + id),
+    sku: delPurProd?.sku || '',
+    qty: delPur ? ((delPur.qty||0) + ' un.') : ''
+  });
   await refreshAll();
   toast('Compra excluída.');
 }
@@ -2706,6 +2754,14 @@ $('saveSale').onclick=async()=>{
   const addedId = await req('sales','readwrite',s=>s.add(saleRec));
   saleRec.id = addedId;
   await pushRecordToFirebase('sales', saleRec);
+  await appendAuditLog('Vendas', 'create', {
+    entity: 'Vendas',
+    action: 'registrou venda',
+    client: client,
+    values: `Subtotal: ${fmt(subtotal)} · Pago: ${fmt(receivedTotal)} · Lucro líquido: ${fmt(netProfit)} · Pagamento: ${payMethod} · Modalidade: ${isPickup ? 'Retirada' : 'Entrega'}`,
+    items: saleRec.items,
+    extraLines: saleRec.notes ? ['Observação: ' + saleRec.notes] : []
+  });
 
   clearSaleForm(true);
   await refreshAll();
@@ -2734,6 +2790,13 @@ async function cancelSale(id){
   ensureRecordCloudId('sales', s);
   await req('sales','readwrite',st=>st.put(s));
   await pushRecordToFirebase('sales', s);
+  await appendAuditLog('Vendas', 'delete', {
+    entity: 'Vendas',
+    action: 'cancelou venda e devolveu itens ao estoque',
+    client: s.client,
+    values: `Valor: ${fmt(s.receivedTotal)}`,
+    items: s.items || []
+  });
   await refreshAll();
   toast('Venda cancelada! Estoque devolvido e removida das Entregas.');
 }
@@ -2741,8 +2804,16 @@ async function cancelSale(id){
 async function deleteSale(id){
   if(!canAccessTab('sales')) return alert('Você não tem permissão para esta aba.');
   if(!confirm('Excluir este registro de venda permanentemente?')) return;
+  const delS = sales.find(x=>Number(x.id)===Number(id));
   await req('sales','readwrite',st=>st.delete(id));
   await removeRecordFromFirebase('sales', id);
+  await appendAuditLog('Vendas', 'delete', {
+    entity: 'Vendas',
+    action: 'excluiu registro de venda',
+    client: delS?.client || ('Venda #' + id),
+    values: delS ? `Valor: ${fmt(delS.receivedTotal)}` : '',
+    items: delS?.items || []
+  });
   await refreshAll();
   toast('Registro de venda excluído.');
 }
@@ -2858,6 +2929,14 @@ $('confirmDeliveryBtn').onclick=async()=>{
   ensureRecordCloudId('sales', s);
   await req('sales','readwrite',st=>st.put(s));
   await pushRecordToFirebase('sales', s);
+  await appendAuditLog('Entregas', 'deliver', {
+    entity: 'Entregas',
+    action: 'concluiu entrega ao cliente',
+    client: s.client,
+    values: `Total: ${fmt(s.receivedTotal)}`,
+    items: s.items || [],
+    extraLines: s.deliveryNote ? ['Observação da entrega: ' + s.deliveryNote] : []
+  });
   closeDeliveryModal();
   await refreshAll();
   toast('Entrega concluída! Venda atualizada automaticamente.');
@@ -2873,6 +2952,12 @@ async function revertDeliveryToPending(saleId){
   ensureRecordCloudId('sales', s);
   await req('sales','readwrite',st=>st.put(s));
   await pushRecordToFirebase('sales', s);
+  await appendAuditLog('Entregas', 'update', {
+    entity: 'Entregas',
+    action: 'retornou entrega para pendente',
+    client: s.client,
+    items: s.items || []
+  });
   await refreshAll();
   toast('Entrega marcada como Pendente novamente.');
 }
@@ -3614,12 +3699,68 @@ let auditLogs = [];
 let fbDb = null;
 let fbConnected = false;
 
+function getCurrentOperatorSessionInfo(){
+  const fresh = (typeof getFreshAccountForActiveSession === 'function') ? getFreshAccountForActiveSession() : null;
+  const fullName = (fresh && fresh.fullName) || activeSession?.fullName || activeSession?.displayName || (localStorage.getItem(ACTOR_STORAGE_KEY) || '').trim() || 'Mayron Silva';
+  const accountId = (fresh && fresh.accountId) || activeSession?.accountId || '';
+  const email = (fresh && fresh.email) || activeSession?.email || '';
+  return {
+    actor: toFirstAndLastName(fullName),
+    fullName,
+    accountId,
+    email
+  };
+}
+
 function getCurrentActor(){
-  if(activeSession && activeSession.displayName){
-    return toFirstAndLastName(activeSession.displayName);
+  return getCurrentOperatorSessionInfo().actor;
+}
+
+function buildCentralizedAuditDescription(category, actionType, description, details){
+  if(typeof description === 'object' && description !== null){
+    const p = description;
+    const op = getCurrentOperatorSessionInfo();
+    const opTag = op.accountId ? `Operador: ${op.actor} (ID: ${op.accountId})` : `Operador: ${op.actor}`;
+    const entity = p.entity || category || 'Sistema';
+    const action = p.action || actionType || 'alterou';
+    const parts = [];
+    if(p.summary){
+      parts.push(String(p.summary).trim());
+    }else{
+      const targetStr = p.target ? ` "${p.target}"` : '';
+      const skuStr = p.sku ? ` [SKU: ${p.sku}]` : '';
+      const qtyStr = (p.qty !== undefined && p.qty !== null && p.qty !== '') ? ` · Qtd: ${p.qty}` : '';
+      const valStr = p.values ? ` · ${p.values}` : '';
+      const clientStr = p.client ? ` · Cliente/Destinatário: ${p.client}` : '';
+      const permStr = p.permission ? ` · Permissão: ${p.permission}` : '';
+      const empStr = p.employee ? ` · Funcionário: ${p.employee}` : '';
+      parts.push(`${entity}: ${action}${targetStr}${skuStr}${qtyStr}${valStr}${clientStr}${permStr}${empStr}.`);
+    }
+    if(Array.isArray(p.items) && p.items.length){
+      const lines = p.items.map((it, idx) => {
+        const iName = it.name || 'Item';
+        const iColor = it.color ? ` (${it.color})` : '';
+        const iSku = it.sku ? ` [SKU: ${it.sku}]` : '';
+        const iQty = (it.qty !== undefined) ? ` · Qtd: ${it.qty}` : '';
+        const iUnit = (it.unitPrice !== undefined) ? ` · Unit.: ${fmt(it.unitPrice)}` : '';
+        const iCost = (it.unitCost !== undefined) ? ` · Custo: ${fmt(it.unitCost)}` : '';
+        const iTotal = (it.total !== undefined) ? ` · Total: ${fmt(it.total)}` : ((it.qty !== undefined && it.unitPrice !== undefined) ? ` · Total: ${fmt((Number(it.qty)||0)*(Number(it.unitPrice)||0))}` : '');
+        const iDesc = it.notes ? `\n    Descrição do item: ${it.notes}` : '';
+        return `${idx+1}. ${iName}${iColor}${iSku}${iQty}${iUnit}${iCost}${iTotal}${iDesc}`;
+      });
+      parts.push('Itens:\n' + lines.join('\n'));
+    }
+    if(p.extraLines && Array.isArray(p.extraLines) && p.extraLines.length){
+      parts.push(p.extraLines.filter(Boolean).join('\n'));
+    }
+    const baseText = parts.filter(Boolean).join('\n');
+    const detailText = p.details ? `${opTag} · ${p.details}` : opTag;
+    return { text: baseText, details: detailText };
   }
-  const saved = (localStorage.getItem(ACTOR_STORAGE_KEY) || '').trim();
-  return saved || 'Mayron Silva';
+  return {
+    text: String(description || 'Alteração registrada no sistema.').trim(),
+    details: String(details || '').trim()
+  };
 }
 
 function updateActorBadgeUI(){
@@ -3669,15 +3810,20 @@ async function appendAuditLog(category, actionType, description, details){
   const nowMs = getAdjustedNowMs();
   const nowIso = new Date(nowMs).toISOString();
   const orderKey = nextAuditOrderKey();
+  const opInfo = getCurrentOperatorSessionInfo();
+  const built = buildCentralizedAuditDescription(category, actionType, description, details);
+  const rawDesc = built.text;
+  const isLoginEvent = (actionType === 'auth') && (/realizou login/i.test(rawDesc) || /saiu do sistema/i.test(rawDesc));
   const entry = {
     id: 'LOG-' + orderKey + '-' + Math.random().toString(36).slice(2, 6),
-    actor: getCurrentActor(),
-    actorEmail: activeSession?.email || '',
-    actorId: activeSession?.accountId || '',
+    actor: opInfo.actor,
+    actorEmail: opInfo.email || activeSession?.email || '',
+    actorId: opInfo.accountId || activeSession?.accountId || '',
     category: category || 'Sistema',
     actionType: actionType || 'update',
-    description: description || 'Alteração registrada no sistema.',
-    details: details || '',
+    eventKind: isLoginEvent ? 'login' : 'modification',
+    description: rawDesc,
+    details: built.details || '',
     timestamp: nowIso,
     orderKey
   };
@@ -3707,12 +3853,21 @@ function actionBadgeHtml(actionType){
 }
 
 function toggleAuditDesc(logId, btn){
-  const el = $('auditDesc-' + logId);
-  if(!el) return;
-  const clamped = el.classList.toggle('clamped');
-  btn.classList.toggle('open', !clamped);
+  const fullEl = $('auditDesc-' + logId);
+  const sumEl = $('auditSummary-' + logId);
+  if(!fullEl) return;
+  const isExpanded = !fullEl.classList.contains('hidden');
+  if(isExpanded){
+    fullEl.classList.add('hidden');
+    if(sumEl) sumEl.classList.remove('hidden');
+    btn.classList.remove('open');
+  }else{
+    fullEl.classList.remove('hidden');
+    if(sumEl) sumEl.classList.add('hidden');
+    btn.classList.add('open');
+  }
   const lbl = btn.querySelector('span:first-child');
-  if(lbl) lbl.textContent = clamped ? 'Ampliar descrição' : 'Diminuir descrição';
+  if(lbl) lbl.textContent = !isExpanded ? 'Recolher descrição' : 'Ampliar descrição';
 }
 
 function renderAuditLogs(){
@@ -3726,8 +3881,10 @@ function renderAuditLogs(){
 
   const ordered = [...auditLogs]
     .filter(item => {
-      if(actFilter !== 'all' && item.actionType !== actFilter) return false;
-      const hay = [item.actor, item.actorEmail || '', item.category, item.description, item.details || ''].join(' ').toLocaleLowerCase('pt-BR');
+      const isLogin = item.eventKind === 'login' || (item.actionType === 'auth' && /realizou login|saiu do sistema/i.test(String(item.description || '')));
+      if(actFilter === 'login_only' && !isLogin) return false;
+      if(actFilter !== 'all' && actFilter !== 'login_only' && item.actionType !== actFilter) return false;
+      const hay = [item.actor, item.actorEmail || '', item.actorId || '', item.category, item.description, item.details || ''].join(' ').toLocaleLowerCase('pt-BR');
       return hay.includes(q);
     })
     .sort((a, b) => {
@@ -3745,19 +3902,23 @@ function renderAuditLogs(){
   listEl.innerHTML = ordered.map((item, idx) => {
     const seqNum = ordered.length - idx;
     const fullText = String(item.description || '');
-    const isLong = fullText.length > 130 || fullText.includes('\n');
+    const lines = fullText.split('\n').map(l => l.trim()).filter(Boolean);
+    const summaryLine = lines[0] || fullText;
+    const hasMore = fullText.length > 90 || lines.length > 1;
     const safeDomId = String(item.id || idx).replace(/[^a-zA-Z0-9_-]/g, '_');
+    const idTag = item.actorId ? ` · ID: ${item.actorId}` : '';
     return `
       <div class="audit-card act-${escHtml(item.actionType || 'update')}">
         <div class="audit-top">
           <div>
             <span class="audit-who">Alteração por ${escHtml(item.actor || 'Mayron Silva')}</span>
-            <span class="note"> · #${seqNum} · ${escHtml(item.category || 'Geral')}</span>
+            <span class="note"> · #${seqNum} · ${escHtml(item.category || 'Geral')}${escHtml(idTag)}</span>
           </div>
           <span class="audit-when">${escHtml(formatAuditDateTime(item.timestamp))}</span>
         </div>
-        <div class="audit-desc ${isLong ? 'clamped' : ''}" id="auditDesc-${safeDomId}">${escHtml(fullText)}</div>
-        ${isLong ? `
+        <div class="audit-desc" id="auditSummary-${safeDomId}">${escHtml(summaryLine)}</div>
+        <div class="audit-desc hidden" id="auditDesc-${safeDomId}">${escHtml(fullText)}</div>
+        ${hasMore ? `
           <button type="button" class="desc-toggle-btn" onclick="toggleAuditDesc('${safeDomId}', this)">
             <span>Ampliar descrição</span> <span class="chev">⌄</span>
           </button>
@@ -4821,8 +4982,10 @@ function renderEmployeesTab(){
           <div style="min-width:0">
             <div class="staff-header">
               <div>
-                <h3 class="staff-name">${escHtml(acc.fullName)} <span class="note">(${escHtml(acc.accountId || '')})</span></h3>
-                <div class="note">E-mail: <strong>${escHtml(acc.email)}</strong> · Contato: <strong>${escHtml(acc.phone || '—')}</strong></div>
+                <h3 class="staff-name">${escHtml(acc.fullName)}</h3>
+                <div class="note"><span class="note">(${escHtml(acc.accountId || '')})</span></div>
+                <div class="note">E-mail: <strong>${escHtml(acc.email)}</strong></div>
+                <div class="note">Contato: <strong>${escHtml(acc.phone || '—')}</strong></div>
               </div>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                 ${roleBadge}
