@@ -451,9 +451,14 @@ button:active{transform:scale(.98)}
 .toast.show{opacity:1}
 
 @media(min-width:769px){
-  main{max-width:min(1260px,95vw);padding:20px 22px 104px}
-  .sticky-inner{max-width:min(1260px,95vw)}
-  .tabs{flex-wrap:wrap;overflow-x:visible;gap:8px;padding:8px}
+  main{max-width:min(1440px,96vw);padding:20px 22px 104px}
+  .sticky-inner{max-width:min(1440px,96vw)}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:7px}
+  .tab{padding:9px 11px;font-size:12px;flex:1 1 0;justify-content:center;min-width:0}
+}
+@media(min-width:1400px){
+  main{max-width:min(1760px,96vw)}
+  .sticky-inner{max-width:min(1760px,96vw)}
   .tab{padding:10px 13px;font-size:12.5px}
 }
 @media(min-width:1080px){
@@ -610,7 +615,7 @@ button:active{transform:scale(.98)}
   background:var(--bad-bg);border:1px solid rgba(251,113,133,.5);color:#fecdd3;
 }
 .auth-status-banner.info{
-  background:var(--warn-bg);border-color:rgba(251,191,36,.45);color:#fef08a;
+  background:var(--warn-bg);border:1px solid rgba(251,191,36,.45);color:#fef08a;
 }
 .session-pill{
   display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;
@@ -642,6 +647,69 @@ button:active{transform:scale(.98)}
 .perm-check input{width:auto;min-height:0;accent-color:var(--accent)}
 @media(max-width:640px){
   .perm-grid{grid-template-columns:1fr}
+}
+
+.session-avatar{
+  width:28px;height:28px;border-radius:999px;overflow:hidden;
+  background:var(--panel-2);border:1px solid rgba(129,140,248,.45);
+  display:inline-grid;place-items:center;font-size:11px;font-weight:800;
+  color:#c7d2fe;flex-shrink:0;
+}
+.session-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.staff-top-row{
+  display:grid;grid-template-columns:136px 1fr;gap:14px;align-items:start;
+}
+.emp-photo-box{
+  display:flex;flex-direction:column;align-items:center;gap:7px;
+  background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:9px;
+}
+.emp-photo-frame{
+  width:92px;height:92px;border-radius:12px;overflow:hidden;
+  background:#141927;border:1px dashed #3b476b;
+  display:grid;place-items:center;font-size:11px;color:var(--muted);cursor:pointer;
+}
+.emp-photo-frame img{width:100%;height:100%;object-fit:cover;display:block}
+.emp-photo-btn{
+  width:100%;padding:6px 8px;min-height:32px;font-size:11.5px;border-radius:9px;
+  box-shadow:none;
+}
+.emp-collapsible-head{
+  width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;
+  background:var(--panel-2);border:1px solid var(--line);border-radius:11px;
+  padding:9px 12px;min-height:38px;color:#e2e8f0;font-size:12.5px;font-weight:750;
+  box-shadow:none;margin-top:10px;
+}
+.emp-collapsible-head .chev{transition:transform .18s ease;font-size:14px;line-height:1}
+.emp-collapsible-head.open .chev{transform:rotate(180deg)}
+.emp-confirm-bar{
+  display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;
+}
+.emp-cancel-x-btn{
+  padding:5px 9px;min-height:30px;border-radius:9px;font-size:12px;font-weight:800;
+  background:var(--bad-bg);color:var(--bad-bright);border:1px solid rgba(251,113,133,.45);
+  box-shadow:none;
+}
+.emp-confirm-ok-btn{
+  padding:5px 11px;min-height:30px;border-radius:9px;font-size:12px;font-weight:800;
+  background:var(--good-bg);color:var(--good-bright);border:1px solid rgba(52,211,153,.45);
+  box-shadow:none;
+}
+.crop-stage{
+  position:relative;width:240px;height:240px;margin:10px auto;
+  border-radius:16px;overflow:hidden;background:#0d111a;
+  border:2px solid rgba(129,140,248,.65);cursor:grab;touch-action:none;
+  display:grid;place-items:center;
+}
+.crop-stage:active{cursor:grabbing}
+.crop-stage img{
+  user-select:none;-webkit-user-drag:none;max-width:none;max-height:none;
+  transform-origin:center center;will-change:transform;
+}
+@media(max-width:640px){
+  .staff-top-row{grid-template-columns:1fr}
+  .emp-photo-box{flex-direction:row;justify-content:flex-start;gap:12px}
+  .emp-photo-frame{width:76px;height:76px;flex-shrink:0}
+  .emp-photo-btn{width:auto;flex:1}
 }
 </style>
 <meta name="application-name" content="Mayron Vendas">
@@ -788,6 +856,7 @@ button:active{transform:scale(.98)}
       <p class="muted" style="margin:0;font-size:13.5px">Precificações, catálogo, compras, estoque, vendas e entregas.</p>
     </div>
     <div id="sessionBar" class="session-pill">
+      <span class="session-avatar" id="sessionUserAvatar">MV</span>
       <span>Operador: <strong id="sessionUserDisplay">Mayron</strong></span>
       <span class="pill accent" id="sessionRoleBadge" style="padding:2px 8px;font-size:11px">Dono</span>
       <button type="button" class="secondary" id="logoutBtn" onclick="logoutCurrentUser()">Sair</button>
@@ -1434,6 +1503,30 @@ button:active{transform:scale(.98)}
 
 <div id="imgModal" class="modal hidden">
   <img id="imgModalSrc" src="" alt="Foto ampliada">
+</div>
+
+<div id="empCropModal" class="modal hidden" onclick="closeEmpCropModal()">
+  <div class="modal-box" style="max-width:360px" onclick="event.stopPropagation()">
+    <h2 style="margin-bottom:4px"><span class="step-num">✂</span> Ajustar Foto do Funcionário</h2>
+    <p class="hint" id="empCropTargetLabel" style="margin:0 0 8px">Arraste a foto e use o zoom para enquadrar no recorte.</p>
+
+    <div class="crop-stage" id="empCropStage">
+      <img id="empCropImg" src="" alt="Recorte da foto">
+    </div>
+
+    <div class="field" style="margin-bottom:10px">
+      <label style="display:flex;justify-content:space-between">
+        <span>Zoom do recorte</span>
+        <span id="empCropZoomVal">100%</span>
+      </label>
+      <input id="empCropZoomRange" type="range" min="1" max="3.5" step="0.02" value="1" oninput="onEmpCropZoomChange(this.value)" style="padding:0;min-height:28px;background:transparent;border:0;box-shadow:none">
+    </div>
+
+    <div class="actions" style="margin-bottom:0">
+      <button type="button" class="copy-btn" onclick="confirmEmpCroppedPhoto()">✓ Aplicar Foto</button>
+      <button type="button" class="secondary" onclick="closeEmpCropModal()">Cancelar</button>
+    </div>
+  </div>
 </div>
 
 <div id="deliveryModal" class="modal hidden">
@@ -3799,6 +3892,30 @@ function toFirstAndLastName(fullName){
   return parts[0] + ' ' + parts[parts.length - 1];
 }
 
+function getInitials(nameStr){
+  const parts = String(nameStr || '').trim().split(/\s+/).filter(Boolean);
+  if(!parts.length) return 'MV';
+  if(parts.length === 1) return parts[0].slice(0,2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function renderSessionAvatarUI(){
+  const avEl = $('sessionUserAvatar');
+  if(!avEl) return;
+  const fresh = getFreshAccountForActiveSession();
+  const photo = (fresh && fresh.photo) || (activeSession && activeSession.photo) || '';
+  const display = activeSession?.displayName || activeSession?.fullName || 'Mayron';
+  if(photo){
+    avEl.innerHTML = `<img src="${photo}" alt="${escHtml(display)}">`;
+    avEl.style.cursor = 'pointer';
+    avEl.onclick = () => openImg(photo);
+  }else{
+    avEl.textContent = getInitials(display);
+    avEl.style.cursor = 'default';
+    avEl.onclick = null;
+  }
+}
+
 function formatPhoneInput(input){
   let d = String(input.value || '').replace(/\D/g, '').slice(0, 11);
   if(d.length === 0){ input.value = ''; return; }
@@ -3861,6 +3978,7 @@ function normalizeAccountsWithOwnerProtection(list){
       email: OWNER_EMAIL_CANONICAL,
       birthDate: '',
       phone: OWNER_PHONE_DEFAULT,
+      photo: '',
       passwordHash: hashPasswordSimple('Mayron@2026'),
       role: 'owner',
       status: 'approved',
@@ -3874,10 +3992,12 @@ function normalizeAccountsWithOwnerProtection(list){
     owner.status = 'approved';
     owner.fullName = owner.fullName || OWNER_FULL_NAME;
     owner.displayName = toFirstAndLastName(owner.fullName);
+    owner.photo = owner.photo || '';
     owner.allowedTabs = [...ALL_TAB_KEYS];
   }
   return arr.map(a=>{
     if(!a.accountId) a.accountId = generateAccountId();
+    a.photo = a.photo || '';
     return a;
   });
 }
@@ -3949,6 +4069,7 @@ function applySessionToUI(sessionObj){
   const shortName = toFirstAndLastName(activeSession.displayName || activeSession.fullName || 'Usuário');
   $('sessionUserDisplay').textContent = shortName;
   $('sessionRoleBadge').textContent = activeSession.role === 'owner' ? 'Dono' : (activeSession.role === 'full' ? 'Acesso Total' : 'Funcionário');
+  renderSessionAvatarUI();
   updateActorBadgeUI();
 
   const canManagePerm = canManagePermissions();
@@ -3998,6 +4119,7 @@ function enforceActiveSessionAccess(){
     email: fresh.email,
     fullName: fresh.fullName,
     displayName: toFirstAndLastName(fresh.fullName),
+    photo: fresh.photo || '',
     role: fresh.role,
     allowedTabs: Array.isArray(fresh.allowedTabs) ? [...fresh.allowedTabs] : ['calc']
   };
@@ -4033,6 +4155,14 @@ function canManageEmployees(){
   return getAllowedTabsForCurrentUser().includes('employees');
 }
 
+function canEditEmployeePhoto(targetEmail){
+  if(!activeSession) return false;
+  if(canManagePermissions()) return true;
+  const selfEmail = String(activeSession.email || '').toLowerCase();
+  const tgtEmail = String(decodeURIComponent(targetEmail || '')).toLowerCase();
+  return !!(selfEmail && tgtEmail && selfEmail === tgtEmail);
+}
+
 function clearStoredSessions(){
   try{ localStorage.removeItem(SESSION_LOCAL_KEY); }catch{}
   try{ sessionStorage.removeItem(SESSION_TEMP_KEY); }catch{}
@@ -4065,6 +4195,7 @@ function restoreSessionIfAny(){
     email: acc.email,
     fullName: acc.fullName,
     displayName: toFirstAndLastName(acc.fullName),
+    photo: acc.photo || '',
     role: acc.role,
     allowedTabs: Array.isArray(acc.allowedTabs) ? [...acc.allowedTabs] : ['calc']
   };
@@ -4103,6 +4234,7 @@ async function handleLoginSubmit(ev){
     email: acc.email,
     fullName: acc.fullName,
     displayName: toFirstAndLastName(acc.fullName),
+    photo: acc.photo || '',
     role: acc.role,
     allowedTabs: Array.isArray(acc.allowedTabs) ? [...acc.allowedTabs] : ['calc']
   };
@@ -4164,6 +4296,7 @@ async function handleSignupSubmit(ev){
     email,
     birthDate,
     phone,
+    photo: '',
     passwordHash: hashPasswordSimple(pwd),
     role: 'custom',
     status: 'pending',
@@ -4308,48 +4441,301 @@ function renderPermissionsTab(){
   `).join('');
 }
 
-async function updateEmployeeRole(encodedEmail, newRole){
-  if(!canManageEmployees()) return alert('Você não tem permissão para alterar cargos.');
-  const email = decodeURIComponent(encodedEmail);
-  loadAccountsFromStorage();
-  const acc = accountsCache.find(a => String(a.email||'').toLowerCase() === email.toLowerCase());
-  if(!acc || acc.role === 'owner') return;
+let pendingEmpDrafts = {};
+let empTabsExpandedMap = {};
 
-  acc.role = newRole === 'full' ? 'full' : 'custom';
-  if(acc.role === 'full'){
-    acc.allowedTabs = [...ALL_TAB_KEYS];
+function getEmpDraft(acc){
+  const key = String(acc.email || '').toLowerCase();
+  const baseRole = acc.role === 'full' ? 'full' : 'custom';
+  const baseTabs = Array.isArray(acc.allowedTabs) ? [...acc.allowedTabs] : [];
+  if(!pendingEmpDrafts[key]){
+    return {
+      role: baseRole,
+      allowedTabs: baseTabs,
+      dirty: false
+    };
   }
-  await saveAccountsToStorage();
-  enforceActiveSessionAccess();
-  renderEmployeesTab();
-  await appendAuditLog('Funcionários','update',`Alterou o nível de acesso de ${acc.displayName} (${acc.email}) para ${acc.role === 'full' ? 'Acesso Total' : 'Funcionário (Personalizado)'}.`, `Alterado por: ${getCurrentActor()}`);
-  toast('Nível de acesso atualizado!');
+  const d = pendingEmpDrafts[key];
+  const sameRole = d.role === baseRole;
+  const sameTabs = d.allowedTabs.length === baseTabs.length && d.allowedTabs.every(t => baseTabs.includes(t));
+  d.dirty = !(sameRole && sameTabs);
+  return d;
 }
 
-async function toggleEmployeeTabPermission(encodedEmail, tabKey, checked){
-  if(!canManageEmployees()) return alert('Você não tem permissão para alterar abas.');
+function isEmpTabsExpanded(emailKey){
+  if(empTabsExpandedMap[emailKey] === undefined){
+    empTabsExpandedMap[emailKey] = true;
+  }
+  return !!empTabsExpandedMap[emailKey];
+}
+
+function toggleEmpTabsSection(encodedEmail){
+  const key = decodeURIComponent(encodedEmail).toLowerCase();
+  empTabsExpandedMap[key] = !isEmpTabsExpanded(key);
+  renderEmployeesTab();
+}
+
+function stageEmployeeRoleDraft(encodedEmail, newRole){
+  if(!canManageEmployees()) return alert('Você não tem permissão para alterar cargos.');
   const email = decodeURIComponent(encodedEmail);
+  const key = email.toLowerCase();
   loadAccountsFromStorage();
-  const acc = accountsCache.find(a => String(a.email||'').toLowerCase() === email.toLowerCase());
+  const acc = accountsCache.find(a => String(a.email||'').toLowerCase() === key);
   if(!acc || acc.role === 'owner') return;
 
-  if(acc.role === 'full'){
-    acc.role = 'custom';
-    acc.allowedTabs = [...ALL_TAB_KEYS];
+  const draft = getEmpDraft(acc);
+  draft.role = newRole === 'full' ? 'full' : 'custom';
+  if(draft.role === 'full'){
+    draft.allowedTabs = [...ALL_TAB_KEYS];
   }
-  const currentSet = new Set(Array.isArray(acc.allowedTabs) ? acc.allowedTabs : []);
-  if(checked) currentSet.add(tabKey);
-  else currentSet.delete(tabKey);
+  pendingEmpDrafts[key] = draft;
+  renderEmployeesTab();
+}
 
-  acc.allowedTabs = ALL_TAB_KEYS.filter(k => currentSet.has(k));
+function stageEmployeeTabDraft(encodedEmail, tabKey, checked){
+  if(!canManageEmployees()) return alert('Você não tem permissão para alterar abas.');
+  const email = decodeURIComponent(encodedEmail);
+  const key = email.toLowerCase();
+  loadAccountsFromStorage();
+  const acc = accountsCache.find(a => String(a.email||'').toLowerCase() === key);
+  if(!acc || acc.role === 'owner') return;
+
+  const draft = getEmpDraft(acc);
+  if(draft.role === 'full'){
+    draft.role = 'custom';
+    draft.allowedTabs = [...ALL_TAB_KEYS];
+  }
+  const set = new Set(draft.allowedTabs);
+  if(checked) set.add(tabKey);
+  else set.delete(tabKey);
+  draft.allowedTabs = ALL_TAB_KEYS.filter(k => set.has(k));
+  pendingEmpDrafts[key] = draft;
+  renderEmployeesTab();
+}
+
+function cancelEmployeeDraft(encodedEmail){
+  const key = decodeURIComponent(encodedEmail).toLowerCase();
+  delete pendingEmpDrafts[key];
+  renderEmployeesTab();
+  toast('Alteração cancelada.');
+}
+
+async function confirmEmployeeDraft(encodedEmail){
+  if(!canManageEmployees()) return alert('Você não tem permissão para confirmar alterações de permissões.');
+  const email = decodeURIComponent(encodedEmail);
+  const key = email.toLowerCase();
+  loadAccountsFromStorage();
+  const acc = accountsCache.find(a => String(a.email||'').toLowerCase() === key);
+  if(!acc || acc.role === 'owner') return;
+
+  const draft = getEmpDraft(acc);
+  if(!draft.dirty) return;
+  if(!confirm(`Confirmar alterações de permissão para "${acc.fullName}"?`)) return;
+
+  const prevRole = acc.role;
+  const prevTabs = Array.isArray(acc.allowedTabs) ? [...acc.allowedTabs] : [];
+
+  acc.role = draft.role === 'full' ? 'full' : 'custom';
+  acc.allowedTabs = acc.role === 'full' ? [...ALL_TAB_KEYS] : ALL_TAB_KEYS.filter(k => draft.allowedTabs.includes(k));
+  delete pendingEmpDrafts[key];
+
   await saveAccountsToStorage();
   enforceActiveSessionAccess();
   renderEmployeesTab();
 
-  const tabObj = SYSTEM_TABS.find(t => t.key === tabKey);
-  const tabLabel = tabObj ? tabObj.label : tabKey;
-  await appendAuditLog('Funcionários','update',`${checked ? 'Liberou' : 'Bloqueou'} a aba "${tabLabel}" para ${acc.displayName} (${acc.email}).`, `Alterado por: ${getCurrentActor()}`);
-  toast(checked ? `Aba "${tabLabel}" liberada!` : `Aba "${tabLabel}" bloqueada!`);
+  if(prevRole !== acc.role){
+    await appendAuditLog('Funcionários','update',`Alterou o nível de acesso de ${acc.displayName} (${acc.email}) para ${acc.role === 'full' ? 'Acesso Total' : 'Funcionário (Personalizado)'}.`, `Alterado por: ${getCurrentActor()}`);
+  }
+  const addedTabs = acc.allowedTabs.filter(k => !prevTabs.includes(k));
+  const removedTabs = prevTabs.filter(k => !acc.allowedTabs.includes(k));
+  for(const tk of addedTabs){
+    const lbl = SYSTEM_TABS.find(t=>t.key===tk)?.label || tk;
+    await appendAuditLog('Funcionários','update',`Liberou a aba "${lbl}" para ${acc.displayName} (${acc.email}).`, `Alterado por: ${getCurrentActor()}`);
+  }
+  for(const tk of removedTabs){
+    const lbl = SYSTEM_TABS.find(t=>t.key===tk)?.label || tk;
+    await appendAuditLog('Funcionários','update',`Bloqueou a aba "${lbl}" para ${acc.displayName} (${acc.email}).`, `Alterado por: ${getCurrentActor()}`);
+  }
+  toast('Permissões confirmadas e salvas!');
+}
+
+let cropState = {
+  targetEmail: '',
+  rawSrc: '',
+  imgW: 0,
+  imgH: 0,
+  scale: 1,
+  tx: 0,
+  ty: 0,
+  dragging: false,
+  lastX: 0,
+  lastY: 0
+};
+
+function triggerEmployeePhotoUpload(encodedEmail){
+  if(!canEditEmployeePhoto(encodedEmail)){
+    return alert('Apenas quem tem acesso à aba de Permissões (ou o próprio usuário) pode alterar esta foto.');
+  }
+  const inp = $('empPhotoFileInput');
+  if(!inp) return;
+  inp.dataset.targetEmail = decodeURIComponent(encodedEmail);
+  inp.value = '';
+  inp.click();
+}
+
+function handleEmployeePhotoFileChange(ev){
+  const file = ev.target.files && ev.target.files[0];
+  const targetEmail = ev.target.dataset.targetEmail || '';
+  if(!file || !targetEmail) return;
+  if(!canEditEmployeePhoto(targetEmail)){
+    return alert('Apenas quem tem acesso à aba de Permissões (ou o próprio usuário) pode alterar esta foto.');
+  }
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const stageSize = 240;
+      const baseScale = Math.max(stageSize / img.width, stageSize / img.height);
+      cropState = {
+        targetEmail,
+        rawSrc: reader.result,
+        imgW: img.width * baseScale,
+        imgH: img.height * baseScale,
+        scale: 1,
+        tx: 0,
+        ty: 0,
+        dragging: false,
+        lastX: 0,
+        lastY: 0
+      };
+      loadAccountsFromStorage();
+      const acc = accountsCache.find(a => String(a.email||'').toLowerCase() === targetEmail.toLowerCase());
+      $('empCropTargetLabel').textContent = `Funcionário: ${acc ? acc.fullName : targetEmail}`;
+      $('empCropZoomRange').value = '1';
+      $('empCropZoomVal').textContent = '100%';
+      const cImg = $('empCropImg');
+      cImg.src = reader.result;
+      cImg.style.width = cropState.imgW + 'px';
+      cImg.style.height = cropState.imgH + 'px';
+      updateCropImageVisual();
+      $('empCropModal').classList.remove('hidden');
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function updateCropImageVisual(){
+  const cImg = $('empCropImg');
+  if(!cImg) return;
+  cImg.style.transform = `translate(${cropState.tx}px, ${cropState.ty}px) scale(${cropState.scale})`;
+}
+
+function onEmpCropZoomChange(val){
+  const z = Math.max(1, Math.min(3.5, parseFloat(val) || 1));
+  cropState.scale = z;
+  $('empCropZoomVal').textContent = Math.round(z * 100) + '%';
+  updateCropImageVisual();
+}
+
+function bindEmpCropInteractions(){
+  const stage = $('empCropStage');
+  if(!stage || stage._cropBound) return;
+  stage._cropBound = true;
+
+  const startDrag = (clientX, clientY) => {
+    cropState.dragging = true;
+    cropState.lastX = clientX;
+    cropState.lastY = clientY;
+  };
+  const moveDrag = (clientX, clientY) => {
+    if(!cropState.dragging) return;
+    cropState.tx += (clientX - cropState.lastX);
+    cropState.ty += (clientY - cropState.lastY);
+    cropState.lastX = clientX;
+    cropState.lastY = clientY;
+    updateCropImageVisual();
+  };
+  const endDrag = () => {
+    cropState.dragging = false;
+  };
+
+  stage.addEventListener('mousedown', e => { e.preventDefault(); startDrag(e.clientX, e.clientY); });
+  window.addEventListener('mousemove', e => moveDrag(e.clientX, e.clientY));
+  window.addEventListener('mouseup', endDrag);
+
+  stage.addEventListener('touchstart', e => {
+    if(e.touches.length === 1){
+      startDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: true });
+  stage.addEventListener('touchmove', e => {
+    if(e.touches.length === 1){
+      e.preventDefault();
+      moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: false });
+  stage.addEventListener('touchend', endDrag);
+
+  stage.addEventListener('wheel', e => {
+    if($('empCropModal').classList.contains('hidden')) return;
+    e.preventDefault();
+    const step = e.deltaY < 0 ? 0.12 : -0.12;
+    const nextZ = Math.max(1, Math.min(3.5, +(cropState.scale + step).toFixed(2)));
+    $('empCropZoomRange').value = String(nextZ);
+    onEmpCropZoomChange(nextZ);
+  }, { passive: false });
+}
+
+function closeEmpCropModal(){
+  cropState.dragging = false;
+  $('empCropModal').classList.add('hidden');
+}
+
+async function confirmEmpCroppedPhoto(){
+  if(!cropState.rawSrc || !cropState.targetEmail) return;
+  if(!canEditEmployeePhoto(cropState.targetEmail)){
+    return alert('Apenas quem tem acesso à aba de Permissões (ou o próprio usuário) pode alterar esta foto.');
+  }
+
+  const outSize = 240;
+  const stageSize = 240;
+  const ratio = outSize / stageSize;
+  const canvas = document.createElement('canvas');
+  canvas.width = outSize;
+  canvas.height = outSize;
+  const ctx = canvas.getContext('2d');
+
+  const srcImg = new Image();
+  srcImg.onload = async () => {
+    ctx.fillStyle = '#0d111a';
+    ctx.fillRect(0, 0, outSize, outSize);
+
+    const drawW = cropState.imgW * cropState.scale * ratio;
+    const drawH = cropState.imgH * cropState.scale * ratio;
+    const centerX = (outSize / 2) + (cropState.tx * ratio);
+    const centerY = (outSize / 2) + (cropState.ty * ratio);
+    const dx = centerX - drawW / 2;
+    const dy = centerY - drawH / 2;
+
+    ctx.drawImage(srcImg, dx, dy, drawW, drawH);
+    const croppedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+    loadAccountsFromStorage();
+    const acc = accountsCache.find(a => String(a.email||'').toLowerCase() === cropState.targetEmail.toLowerCase());
+    if(acc){
+      acc.photo = croppedDataUrl;
+      await saveAccountsToStorage();
+      enforceActiveSessionAccess();
+      renderSessionAvatarUI();
+      renderEmployeesTab();
+      await appendAuditLog('Funcionários','update',`Atualizou a foto de perfil de ${acc.displayName} (${acc.email}).`, `Alterado por: ${getCurrentActor()}`);
+      toast('Foto do funcionário salva!');
+    }
+    closeEmpCropModal();
+  };
+  srcImg.src = cropState.rawSrc;
 }
 
 async function removeEmployeeAccount(encodedEmail){
@@ -4363,6 +4749,7 @@ async function removeEmployeeAccount(encodedEmail){
 
   acc.status = 'removed';
   acc.allowedTabs = [];
+  delete pendingEmpDrafts[email.toLowerCase()];
   await saveAccountsToStorage();
   enforceActiveSessionAccess();
   renderPermissionsTab();
@@ -4373,6 +4760,7 @@ async function removeEmployeeAccount(encodedEmail){
 
 function renderEmployeesTab(){
   loadAccountsFromStorage();
+  renderSessionAvatarUI();
   const approvedList = accountsCache.filter(a => a.status === 'approved');
   const staffOnlyCount = approvedList.filter(a => a.role !== 'owner').length;
   if($('bEmployees')) $('bEmployees').textContent = staffOnlyCount;
@@ -4396,69 +4784,98 @@ function renderEmployeesTab(){
 
   listEl.innerHTML = filtered.map(acc => {
     const isOwner = acc.role === 'owner';
-    const isFull = acc.role === 'full';
-    const allowed = isOwner || isFull ? ALL_TAB_KEYS : (acc.allowedTabs || []);
+    const draft = getEmpDraft(acc);
+    const effectiveRole = isOwner ? 'owner' : draft.role;
+    const isFull = effectiveRole === 'full';
+    const allowed = isOwner || isFull ? ALL_TAB_KEYS : (draft.allowedTabs || []);
     const encEmail = encodeURIComponent(acc.email);
+    const emailKey = String(acc.email || '').toLowerCase();
+    const tabsExpanded = isEmpTabsExpanded(emailKey);
+    const canEditPhoto = canEditEmployeePhoto(encEmail);
+    const initials = getInitials(acc.fullName);
 
     const roleBadge = isOwner
       ? '<span class="pill accent">👑 Dono (Acesso Completo)</span>'
       : (isFull ? '<span class="pill good">⚡ Acesso Total</span>' : '<span class="pill cyan">👤 Funcionário</span>');
 
+    const confirmControlsHtml = (!isOwner && draft.dirty && canManageEmployees()) ? `
+      <span class="emp-confirm-bar">
+        <button type="button" class="emp-cancel-x-btn" title="Cancelar alterações" aria-label="Cancelar alterações" onclick="cancelEmployeeDraft('${encEmail}')">✕</button>
+        <button type="button" class="emp-confirm-ok-btn" onclick="confirmEmployeeDraft('${encEmail}')">✓ Confirmar</button>
+      </span>
+    ` : '';
+
     return `
       <div class="staff-card">
-        <div class="staff-header">
-          <div>
-            <h3 class="staff-name">${escHtml(acc.fullName)} <span class="note">(${escHtml(acc.accountId || '')})</span></h3>
-            <div class="note">E-mail: <strong>${escHtml(acc.email)}</strong> · Contato: <strong>${escHtml(acc.phone || '—')}</strong></div>
+        <div class="staff-top-row">
+          <div class="emp-photo-box">
+            <div class="emp-photo-frame" title="${acc.photo ? 'Clique para ampliar foto' : 'Sem foto'}" onclick="${acc.photo ? `openImg('${acc.photo}')` : ''}">
+              ${acc.photo ? `<img src="${acc.photo}" alt="${escHtml(acc.fullName)}">` : `<strong>${escHtml(initials)}</strong>`}
+            </div>
+            ${canEditPhoto
+              ? `<button type="button" class="secondary emp-photo-btn" onclick="triggerEmployeePhotoUpload('${encEmail}')">${acc.photo ? 'Alterar foto' : 'Enviar foto'}</button>`
+              : `<span class="note" style="font-size:11px;text-align:center">Foto protegida</span>`
+            }
           </div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            ${roleBadge}
-            ${!isOwner ? `<button type="button" class="danger-btn" style="padding:6px 11px;min-height:34px;font-size:12px" onclick="removeEmployeeAccount('${encEmail}')">Excluir funcionário</button>` : ''}
-          </div>
-        </div>
 
-        ${!isOwner ? `
-          <div class="field" style="margin-bottom:10px">
-            <label>Nível de acesso</label>
-            <select onchange="updateEmployeeRole('${encEmail}', this.value)">
-              <option value="custom" ${!isFull ? 'selected' : ''}>Funcionário (abas escolhidas abaixo)</option>
-              <option value="full" ${isFull ? 'selected' : ''}>Acesso Total (todas as abas e permissões)</option>
-            </select>
-          </div>
-        ` : ''}
+          <div style="min-width:0">
+            <div class="staff-header">
+              <div>
+                <h3 class="staff-name">${escHtml(acc.fullName)} <span class="note">(${escHtml(acc.accountId || '')})</span></h3>
+                <div class="note">E-mail: <strong>${escHtml(acc.email)}</strong> · Contato: <strong>${escHtml(acc.phone || '—')}</strong></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                ${roleBadge}
+                ${confirmControlsHtml}
+                ${!isOwner ? `<button type="button" class="danger-btn" style="padding:6px 11px;min-height:34px;font-size:12px" onclick="removeEmployeeAccount('${encEmail}')">Excluir funcionário</button>` : ''}
+              </div>
+            </div>
 
-        <div class="sub-title" style="margin-top:4px">Abas liberadas para visualizar e mexer</div>
-        <div class="perm-grid">
-          ${SYSTEM_TABS.map(t => {
-            const checked = allowed.includes(t.key);
-            const disabled = isOwner || isFull;
-            return `
-              <label class="perm-check">
-                <input type="checkbox" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''} onchange="toggleEmployeeTabPermission('${encEmail}', '${t.key}', this.checked)">
-                <span>${escHtml(t.label)}</span>
-              </label>
-            `;
-          }).join('')}
+            ${!isOwner ? `
+              <div class="field" style="margin-bottom:8px">
+                <label>Nível de acesso (cargo)</label>
+                <select onchange="stageEmployeeRoleDraft('${encEmail}', this.value)">
+                  <option value="custom" ${!isFull ? 'selected' : ''}>Funcionário (Abas selecionadas)</option>
+                  <option value="full" ${isFull ? 'selected' : ''}>Acesso Total (Todas as abas + Permissões/Funcionários)</option>
+                </select>
+              </div>
+            ` : ''}
+
+            <button type="button" class="emp-collapsible-head ${tabsExpanded ? 'open' : ''}" onclick="toggleEmpTabsSection('${encEmail}')">
+              <span>Abas liberadas para visualizar e editar (${allowed.length}/${ALL_TAB_KEYS.length})</span>
+              <span class="chev">⌄</span>
+            </button>
+
+            <div class="perm-grid ${tabsExpanded ? '' : 'hidden'}">
+              ${SYSTEM_TABS.map(tb => {
+                const checked = allowed.includes(tb.key);
+                const disabled = isOwner || isFull;
+                return `
+                  <label class="perm-check" style="${disabled ? 'opacity:.82' : ''}">
+                    <input type="checkbox" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}
+                      onchange="stageEmployeeTabDraft('${encEmail}', '${tb.key}', this.checked)">
+                    <span>${escHtml(tb.label)}</span>
+                  </label>
+                `;
+              }).join('')}
+            </div>
+          </div>
         </div>
       </div>
     `;
   }).join('');
 }
 
-$('permSearch')?.addEventListener('input', renderPermissionsTab);
-$('empSearch')?.addEventListener('input', renderEmployeesTab);
-$('empRoleFilter')?.addEventListener('change', renderEmployeesTab);
-
 async function refreshAll(){
   catalog=await req('catalog','readonly',s=>s.getAll());
   purchases=await req('purchases','readonly',s=>s.getAll());
   sales=await req('sales','readonly',s=>s.getAll());
-
   syncCategorySelectOptions();
   renderCatalog();
   renderPurchases();
   renderStock();
   renderSales();
+  renderSaleCart();
   renderDeliveries();
   renderDashboard();
   renderAuditLogs();
@@ -4466,26 +4883,41 @@ async function refreshAll(){
   renderEmployeesTab();
 }
 
-$('auditSearch')?.addEventListener('input', renderAuditLogs);
-$('auditActionFilter')?.addEventListener('change', renderAuditLogs);
-$('dashYearFilter')?.addEventListener('change', renderDashboard);
-$('dashMonthFilter')?.addEventListener('change', renderDashboard);
-
-(async()=>{
+(async function init(){
+  initPasswordEyeButtons();
+  await openDB();
   loadLocalAuditLogs();
   restoreSessionIfAny();
-  initPasswordEyeButtons();
-  bindImageModalZoom();
-  await openDB();
+  updateActorBadgeUI();
+
+  const photoInp = document.createElement('input');
+  photoInp.type = 'file';
+  photoInp.id = 'empPhotoFileInput';
+  photoInp.accept = 'image/*';
+  photoInp.className = 'hidden';
+  photoInp.onchange = handleEmployeePhotoFileChange;
+  document.body.appendChild(photoInp);
+  bindEmpCropInteractions();
+
+  if($('auditSearch')) $('auditSearch').oninput = renderAuditLogs;
+  if($('auditActionFilter')) $('auditActionFilter').onchange = renderAuditLogs;
+  if($('permSearch')) $('permSearch').oninput = renderPermissionsTab;
+  if($('empSearch')) $('empSearch').oninput = renderEmployeesTab;
+  if($('empRoleFilter')) $('empRoleFilter').onchange = renderEmployeesTab;
+  if($('dashYearFilter')) $('dashYearFilter').onchange = renderDashboard;
+  if($('dashMonthFilter')) $('dashMonthFilter').onchange = renderDashboard;
+
   $('purOrderDate').value=todayStr();
   $('saleDate').value=todayStr();
+  const lastBk=localStorage.getItem('mayron_erp_backup');
+  if(lastBk) $('backupInfo').textContent='Último backup exportado em: '+lastBk;
+
   syncCategorySelectOptions('Teclados');
   calcPricing();
-  syncFulfillmentUI();
-  renderSaleCart();
   calcPurchasePreview();
+  syncFulfillmentUI();
+  bindImageModalZoom();
   await refreshAll();
-  if(catalog.length) onPurchaseProductChange();
   initFirebaseRealtimeSync();
 })();
 </script>
