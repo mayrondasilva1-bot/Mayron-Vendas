@@ -108,7 +108,29 @@ h2{font-size:16.5px;font-weight:750;margin:0 0 14px;display:flex;align-items:cen
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
 .cat-top-row{display:grid;grid-template-columns:1.1fr 1.45fr 0.72fr 0.73fr;gap:11px}
-.pur-prod-row{display:grid;grid-template-columns:1.35fr 0.65fr 0.72fr;gap:11px;align-items:start}
+.pur-prod-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:11px;align-items:start;justify-content:center;max-width:780px;margin:0 auto 13px}
+.kit-prod-pick{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:var(--panel-2);border:1px solid var(--line);border-radius:13px;
+  padding:10px 12px;margin:8px 0;
+}
+.kit-prod-left{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.kit-prod-meta{min-width:0}
+.kit-prod-title{font-size:14px;font-weight:750;color:#fff;line-height:1.3}
+.kit-prod-sub{font-size:12px;color:var(--muted);line-height:1.35}
+.kit-tier-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin:12px 0}
+.kit-tier{
+  background:var(--panel-2);border:1px solid var(--line);border-radius:15px;padding:13px 14px;
+}
+.kit-tier .t-tag{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.kit-tier .t-val{font-size:21px;font-weight:800;color:#fff;margin-bottom:4px}
+.kit-tier.min{border-color:rgba(251,191,36,.38);background:var(--warn-bg)}.kit-tier.min .t-tag{color:var(--warn-bright)}
+.kit-tier.sug{border-color:rgba(52,211,153,.42);background:var(--good-bg)}.kit-tier.sug .t-tag{color:var(--good-bright)}
+.kit-tier.high{border-color:rgba(34,211,238,.38);background:var(--cyan-bg)}.kit-tier.high .t-tag{color:var(--cyan)}
+@media(max-width:640px){
+  .kit-tier-grid{grid-template-columns:1fr}
+  .kit-prod-pick{flex-direction:column;align-items:stretch}
+}
 .field{margin:0 0 13px}
 label{display:block;font-size:13px;font-weight:650;margin-bottom:6px;color:#cbd5e1}
 input,select,textarea{
@@ -880,6 +902,7 @@ button:active{transform:scale(.98)}
     <button class="tab" data-tab="audit">7. Histórico & Logs <span class="tab-badge" id="bAudit">0</span></button>
     <button class="tab hidden" data-tab="permissions" id="tabBtnPermissions">8. Permissões <span class="tab-badge" id="bPendingUsers">0</span></button>
     <button class="tab hidden" data-tab="employees" id="tabBtnEmployees">9. Funcionários <span class="tab-badge" id="bEmployees">0</span></button>
+    <button class="tab" data-tab="kits" id="tabBtnKits">10. Cálculo de Kits <span class="tab-badge" id="bKits">0</span></button>
   </nav>
 
   <!-- ==================== ABA 1: PRECIFICAÇÕES & CATÁLOGO ==================== -->
@@ -1540,6 +1563,68 @@ button:active{transform:scale(.98)}
       <div id="employeesList"><div class="empty">Nenhum funcionário autorizado além do Dono ainda.</div></div>
     </div>
   </section>
+
+  <!-- ==================== ABA 10: CÁLCULO DE KITS (VENDA CASADA) ==================== -->
+  <section id="tab-kits" class="hidden">
+    <div class="card">
+      <h2><span class="step-num">10</span> Montagem de Kit / Venda Casada</h2>
+      <p class="hint" style="margin-top:-6px;margin-bottom:12px">
+        Combine vários produtos do seu catálogo ou estoque para montar um kit. A entrega (quando houver) conta <strong>uma única vez</strong> no kit inteiro (nunca multiplicada por item).
+      </p>
+
+      <div class="grid">
+        <div class="field">
+          <label>Nome do kit / promoção</label>
+          <input id="kitName" placeholder="Ex.: Kit Gamer Completo (Teclado + Mouse)" maxlength="90">
+        </div>
+        <div class="field">
+          <label>Adicionar produto ao kit</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <select id="kitProductSelect" style="flex:1"></select>
+            <button type="button" class="secondary" id="kitAddItemBtn" onclick="addKitProductItem()">+ Adicionar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="field">
+          <label>Margem / acréscimo alvo do kit (%)</label>
+          <input id="kitTargetPct" type="number" value="60" min="0" step=".1" oninput="calcKitSimulation()">
+        </div>
+        <div class="field">
+          <label>Entrega única do kit (R$)</label>
+          <input id="kitDeliveryCost" type="number" value="9" min="0" step=".01" oninput="calcKitSimulation()">
+        </div>
+        <div class="field">
+          <label>Modalidade de pagamento</label>
+          <select id="kitPayMethod" onchange="calcKitSimulation()">
+            <option value="0">Pix — 0%</option>
+            <option value=".89">Débito — 0,89%</option>
+            <option value="3.09">Crédito à vista — 3,09%</option>
+            <option value="5.79" selected>Crédito 2x — 5,79%</option>
+            <option value="6.09">Crédito 3x — 6,09%</option>
+            <option value="7.99">Crédito 4x — 7,99%</option>
+            <option value="8.09">Crédito 5x — 8,09%</option>
+            <option value="8.19">Crédito 6x — 8,19%</option>
+            <option value="9.49">Crédito 7x — 9,49%</option>
+            <option value="9.68">Crédito 8x — 9,68%</option>
+            <option value="10.37">Crédito 9x — 10,37%</option>
+            <option value="11.05">Crédito 10x — 11,05%</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="result">
+        <div class="sub-title" style="margin-top:0">Produtos selecionados no kit</div>
+        <div id="kitItemsList"><div class="empty">Nenhum produto adicionado ao kit ainda. Escolha um produto acima e clique em + Adicionar.</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step-num">✓</span> Faixas de Preço, Simulação Final e Comparativo</h2>
+      <div id="kitSimulationBox"></div>
+    </div>
+  </section>
 </main>
 
 <div class="sticky-bar" id="stickyBar">
@@ -1715,7 +1800,8 @@ const SYSTEM_TABS = [
   { key: 'dashboard', label: '6. Painel & Backup' },
   { key: 'audit', label: '7. Histórico & Logs' },
   { key: 'permissions', label: '8. Permissões' },
-  { key: 'employees', label: '9. Funcionários' }
+  { key: 'employees', label: '9. Funcionários' },
+  { key: 'kits', label: '10. Cálculo de Kits' }
 ];
 const ALL_TAB_KEYS = SYSTEM_TABS.map(t => t.key);
 
@@ -1734,6 +1820,65 @@ function syncPurchaseWarrantyUI(){
   if(hasWarranty && monthsSel && !monthsSel.value){
     monthsSel.value = '1';
   }
+}
+
+function getWarrantyRemainingInfo(p){
+  const hasWarranty = p.hasWarranty !== undefined ? !!p.hasWarranty : (Number(p.warrantyMonths) > 0);
+  const months = Math.max(1, parseInt(p.warrantyMonths, 10) || 1);
+  const baseLabel = p.warrantyLabel || formatWarrantySummary(hasWarranty, months);
+  if(!hasWarranty){
+    return {
+      hasWarranty: false,
+      label: 'Sem garantia',
+      statusText: 'Sem garantia cadastrada',
+      badgeClass: '',
+      daysRemaining: null
+    };
+  }
+  const arrivedStr = String(p.arrivalDate || '').trim();
+  if(!arrivedStr){
+    return {
+      hasWarranty: true,
+      label: baseLabel,
+      statusText: `Garantia de ${months} ${months===1?'mês':'meses'} ainda não iniciada (aguardando chegada confirmada)`,
+      badgeClass: 'warn',
+      daysRemaining: null
+    };
+  }
+  const parts = arrivedStr.split('-').map(Number);
+  if(parts.length !== 3 || parts.some(n => !Number.isFinite(n))){
+    return {
+      hasWarranty: true,
+      label: baseLabel,
+      statusText: `${baseLabel} · Iniciada na chegada (${formatDateBR(arrivedStr)})`,
+      badgeClass: 'cyan',
+      daysRemaining: null
+    };
+  }
+  const startDate = new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0, 0);
+  const endDate = new Date(parts[0], parts[1] - 1 + months, parts[2], 23, 59, 59, 999);
+  const nowAdjusted = new Date(getAdjustedNowMs());
+  const todayStart = new Date(nowAdjusted.getFullYear(), nowAdjusted.getMonth(), nowAdjusted.getDate(), 0, 0, 0, 0);
+  const diffDays = Math.ceil((endDate.getTime() - todayStart.getTime()) / 86400000);
+  const endFmt = `${String(endDate.getDate()).padStart(2,'0')}/${String(endDate.getMonth()+1).padStart(2,'0')}/${endDate.getFullYear()}`;
+
+  if(diffDays > 0){
+    const remTxt = diffDays === 1 ? 'Resta 1 dia de garantia' : `Restam ${diffDays} dias de garantia`;
+    return {
+      hasWarranty: true,
+      label: baseLabel,
+      statusText: `${remTxt} (até ${endFmt}, a partir da chegada em ${formatDateBR(arrivedStr)})`,
+      badgeClass: diffDays <= 10 ? 'warn' : 'good',
+      daysRemaining: diffDays
+    };
+  }
+  return {
+    hasWarranty: true,
+    label: baseLabel,
+    statusText: `Garantia encerrada em ${endFmt} (iniciada na chegada em ${formatDateBR(arrivedStr)})`,
+    badgeClass: 'bad',
+    daysRemaining: 0
+  };
 }
 
 function formatWarrantySummary(hasWarranty, warrantyMonths){
@@ -2606,9 +2751,9 @@ function renderPurchases(){
     const prod=catalog.find(c=>c.id===Number(p.productId));
     const arrived=!!(p.arrivalDate && p.arrivalDate.trim()!=='');
     const unitProfit=(Number(p.salePrice)||0)-(Number(p.unitCost)||0);
-    const hasWarranty = p.hasWarranty !== undefined ? !!p.hasWarranty : (Number(p.warrantyMonths) > 0);
-    const warrantyMonths = Number(p.warrantyMonths) || 1;
-    const wLabel = p.warrantyLabel || formatWarrantySummary(hasWarranty, warrantyMonths);
+    const wInfo = getWarrantyRemainingInfo(p);
+    const hasWarranty = wInfo.hasWarranty;
+    const wLabel = wInfo.label;
     const el=document.createElement('div');
     el.className='item-card';
     el.innerHTML=`
@@ -2617,12 +2762,12 @@ function renderPurchases(){
         <h3>${prod?escHtml(prod.name):'Produto removido'} ${prod?.color?'· '+escHtml(prod.color):''}</h3>
         <div class="stack-line">Quantidade comprada: <strong>${p.qty} un.</strong> · Custo unit.: <strong>${fmt(p.unitCost)}</strong> (Total: ${fmt(p.qty*p.unitCost)})</div>
         <div class="stack-line">Venda prevista: <strong>${fmt(p.salePrice)}</strong> · Lucro bruto unit.: <strong class="${unitProfit<0?'c-bad':'c-good'}">${fmt(unitProfit)}</strong></div>
-        <div class="stack-line">Pedido em: <strong>${formatDateBR(p.orderDate)}</strong> · Chegada: <strong>${arrived?formatDateBR(p.arrivalDate):'Aguardando'}</strong></div>
-        <div class="stack-line">Garantia: <strong>${escHtml(wLabel)}</strong></div>
+        <div class="stack-line">Pedido em: <strong>${formatDateBR(p.orderDate)}</strong> · Chegada: <strong>${arrived?formatDateBR(p.arrivalDate):'Aguardando (garantia não iniciada)'}</strong></div>
+        <div class="stack-line">Garantia: <strong>${escHtml(wLabel)}</strong> · <span class="${wInfo.badgeClass==='bad'?'c-bad':(wInfo.badgeClass==='warn'?'c-warn':(wInfo.badgeClass==='good'?'c-good':''))}">${escHtml(wInfo.statusText)}</span></div>
         ${p.tracking?'<div class="stack-line">Rastreio/Loja: <strong>'+escHtml(p.tracking)+'</strong></div>':''}
         <div class="pills">
           <span class="pill ${arrived?'good':'warn'}">${arrived?'Recebido no Estoque':'Em trânsito'}</span>
-          <span class="pill ${hasWarranty?'cyan':''}">${escHtml(wLabel)}</span>
+          <span class="pill ${hasWarranty?(wInfo.badgeClass||'cyan'):''}">${escHtml(hasWarranty ? (arrived ? wInfo.statusText : wLabel + ' · Aguarda chegada') : wLabel)}</span>
         </div>
         <div class="card-actions">
           ${!arrived?'<button type="button" class="copy-btn" onclick="markPurchaseArrived('+p.id+')">Confirmar Chegada Hoje</button>':''}
@@ -3403,8 +3548,16 @@ function renderDashboard(){
   $('dashTicket').textContent=fmt(ticket);
   $('dashMargin').textContent=pc(margin);
 
+  const seenSaleKeys = new Set();
+  const dedupActive = active.filter(s=>{
+    const k = s.cloudId ? ('cid:' + s.cloudId) : ('id:' + s.id);
+    if(seenSaleKeys.has(k)) return false;
+    seenSaleKeys.add(k);
+    return true;
+  });
+
   const map={};
-  active.forEach(s=>{
+  dedupActive.forEach(s=>{
     const items=s.items||[];
     const isDeliveryOrder = s.fulfillment === 'delivery' || (s.fulfillment !== 'pickup' && (Number(s.extraCost)||0) > 0);
     const saleExtraCost = Number(s.extraCost)||0;
@@ -3417,16 +3570,20 @@ function renderDashboard(){
       : 0;
 
     items.forEach(it=>{
-      const key=it.name+(it.color?' ('+it.color+')':'');
+      const prodObj = catalog.find(c => Number(c.id) === Number(it.productId));
+      const baseName = (prodObj?.name || it.name || 'Produto').trim();
+      const baseColor = (prodObj?.color || it.color || '').trim();
+      const key = (baseName + (baseColor ? ' (' + baseColor + ')' : '')).toLocaleLowerCase('pt-BR');
+      const displayKey = baseName + (baseColor ? ' (' + baseColor + ')' : '');
       const q=Number(it.qty)||1;
       const itemRev=q*(Number(it.unitPrice)||0);
-      const itemCost=q*(Number(it.unitCost)||0);
+      const itemCost=q*(Number(it.unitCost) || (prodObj ? Number(prodObj.cost)||0 : 0));
       const shareRatio = itemRev / totalSubtotal;
       const itemReceived = totalReceived > 0 ? totalReceived * shareRatio : itemRev;
       const itemFee = itemReceived * (feeRate / 100);
       const deliveryDiscount = totalOrderDeliveryCost * shareRatio;
       const netItemProfit = itemReceived - itemFee - itemCost - deliveryDiscount;
-      if(!map[key]) map[key]={qty:0,profit:0};
+      if(!map[key]) map[key]={label:displayKey,qty:0,profit:0};
       map[key].qty+=q;
       map[key].profit+=netItemProfit;
     });
@@ -3437,7 +3594,8 @@ function renderDashboard(){
     $('topProductsChart').innerHTML='<div class="empty">Conclua vendas para visualizar o ranking de lucro por produto.</div>';
   }else{
     const maxP=Math.max(1,...sorted.map(x=>x[1].profit));
-    $('topProductsChart').innerHTML=sorted.map(([name,val])=>{
+    $('topProductsChart').innerHTML=sorted.map(([_,val])=>{
+      const name = val.label;
       const pct=Math.max(4,Math.round((val.profit/maxP)*100));
       return `
         <div class="bar-row">
@@ -4428,13 +4586,41 @@ function normalizeAccountsWithOwnerProtection(list){
 }
 
 function loadAccountsFromStorage(){
+  let parsed = [];
+  let hadValidLocal = false;
   try{
     const raw = localStorage.getItem(ACCOUNTS_LOCAL_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    accountsCache = normalizeAccountsWithOwnerProtection(parsed);
+    if(raw){
+      const tmp = JSON.parse(raw);
+      if(Array.isArray(tmp)){
+        parsed = tmp;
+        hadValidLocal = tmp.length > 0;
+      }
+    }
   }catch{
-    accountsCache = normalizeAccountsWithOwnerProtection([]);
+    parsed = [];
   }
+  if(!hadValidLocal){
+    try{
+      const sessRaw = localStorage.getItem(SESSION_LOCAL_KEY) || sessionStorage.getItem(SESSION_TEMP_KEY);
+      if(sessRaw){
+        const sObj = JSON.parse(sessRaw);
+        if(sObj && sObj.email){
+          parsed = [{
+            accountId: sObj.accountId || generateAccountId(),
+            fullName: sObj.fullName || sObj.displayName || OWNER_FULL_NAME,
+            displayName: toFirstAndLastName(sObj.fullName || sObj.displayName || OWNER_FULL_NAME),
+            email: sObj.email,
+            photo: sObj.photo || '',
+            role: sObj.role || 'custom',
+            status: 'approved',
+            allowedTabs: Array.isArray(sObj.allowedTabs) && sObj.allowedTabs.length ? sObj.allowedTabs : ['calc']
+          }];
+        }
+      }
+    }catch{}
+  }
+  accountsCache = normalizeAccountsWithOwnerProtection(parsed);
   try{ localStorage.setItem(ACCOUNTS_LOCAL_KEY, JSON.stringify(accountsCache)); }catch{}
 }
 
@@ -4527,7 +4713,12 @@ function getFreshAccountForActiveSession(){
 function enforceActiveSessionAccess(){
   if(!activeSession) return;
   const fresh = getFreshAccountForActiveSession();
-  if(!fresh) return;
+  if(!fresh){
+    if(!navigator.onLine || !fbConnected){
+      return;
+    }
+    return;
+  }
   if(fresh.status === 'removed' || fresh.status === 'rejected'){
     clearStoredSessions();
     applySessionToUI(null);
@@ -4607,10 +4798,25 @@ function restoreSessionIfAny(){
     applySessionToUI(null);
     return;
   }
-  const acc = accountsCache.find(a =>
+  let acc = accountsCache.find(a =>
     (saved.accountId && a.accountId === saved.accountId) ||
     String(a.email||'').toLowerCase() === String(saved.email||'').toLowerCase()
   );
+  if(!acc && saved.email){
+    acc = {
+      accountId: saved.accountId || generateAccountId(),
+      fullName: saved.fullName || saved.displayName || 'Usuário',
+      displayName: toFirstAndLastName(saved.fullName || saved.displayName || 'Usuário'),
+      email: saved.email,
+      photo: saved.photo || '',
+      role: saved.role || 'custom',
+      status: 'approved',
+      allowedTabs: Array.isArray(saved.allowedTabs) && saved.allowedTabs.length ? saved.allowedTabs : ['calc']
+    };
+    accountsCache.push(acc);
+    accountsCache = normalizeAccountsWithOwnerProtection(accountsCache);
+    try{ localStorage.setItem(ACCOUNTS_LOCAL_KEY, JSON.stringify(accountsCache)); }catch{}
+  }
   if(!acc || acc.status !== 'approved'){
     clearStoredSessions();
     applySessionToUI(null);
@@ -5374,6 +5580,356 @@ if($('permSearch')) $('permSearch').oninput = renderPermissionsTab;
 if($('empSearch')) $('empSearch').oninput = renderEmployeesTab;
 if($('empRoleFilter')) $('empRoleFilter').onchange = renderEmployeesTab;
 
+
+let kitSelectedItems = [];
+let kitCustomPriceEdited = false;
+
+function getKitReferenceCatalog(){
+  return [...catalog].sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''), 'pt-BR'));
+}
+
+function renderKitProductOptions(){
+  const sel = $('kitProductSelect');
+  const badge = $('bKits');
+  if(badge) badge.textContent = kitSelectedItems.reduce((acc,x)=>acc+(Number(x.qty)||1), 0);
+  if(!sel) return;
+  const prev = sel.value;
+  const list = getKitReferenceCatalog();
+  if(!list.length){
+    sel.innerHTML = '<option value="">Cadastre produtos na Aba 1 primeiro</option>';
+    return;
+  }
+  sel.innerHTML = list.map(p => {
+    const st = getProductStats(p.id);
+    const refPrice = Number(p.chosen) || st.salePrice || (Number(p.cost)||0) * 1.6 + 9;
+    return `<option value="${p.id}">[${escHtml(p.sku)}] ${escHtml(p.name)} ${p.color?'('+escHtml(p.color)+')':''} · Est.: ${st.inStock} un. · Ref.: ${fmt(refPrice)}</option>`;
+  }).join('');
+  if(prev && sel.querySelector(`option[value="${prev}"]`)) sel.value = prev;
+}
+
+function addKitProductItem(){
+  const sel = $('kitProductSelect');
+  const prodId = Number(sel ? sel.value : 0);
+  if(!prodId) return alert('Selecione um produto cadastrado para adicionar ao kit.');
+  const prod = catalog.find(c => Number(c.id) === prodId);
+  if(!prod) return;
+  const st = getProductStats(prodId);
+  const unitCost = st.avgCost > 0 ? st.avgCost : (Number(prod.cost) || 0);
+  const refPrice = Number(prod.chosen) > 0 ? Number(prod.chosen) : (st.salePrice > 0 ? st.salePrice : (unitCost * 1.6 + 9));
+
+  const existing = kitSelectedItems.find(x => Number(x.productId) === prodId);
+  if(existing){
+    existing.qty = (Number(existing.qty) || 1) + 1;
+    existing.unitCost = unitCost;
+    existing.refUnitPrice = refPrice;
+    existing.photo = prod.photo || existing.photo || '';
+    existing.sku = prod.sku || existing.sku;
+    existing.name = prod.name || existing.name;
+    existing.color = prod.color || existing.color || '';
+  }else{
+    kitSelectedItems.push({
+      productId: prod.id,
+      sku: prod.sku || '',
+      name: prod.name || 'Produto',
+      color: prod.color || '',
+      photo: prod.photo || '',
+      qty: 1,
+      unitCost,
+      refUnitPrice: refPrice
+    });
+  }
+  kitCustomPriceEdited = false;
+  renderKitItemsList();
+  calcKitSimulation();
+  toast('Produto adicionado ao kit!');
+}
+
+function updateKitItemQty(idx, delta){
+  const item = kitSelectedItems[idx];
+  if(!item) return;
+  const nextQty = (Number(item.qty) || 1) + delta;
+  if(nextQty <= 0){
+    kitSelectedItems.splice(idx, 1);
+  }else{
+    item.qty = nextQty;
+  }
+  kitCustomPriceEdited = false;
+  renderKitItemsList();
+  calcKitSimulation();
+}
+
+function removeKitItem(idx){
+  kitSelectedItems.splice(idx, 1);
+  kitCustomPriceEdited = false;
+  renderKitItemsList();
+  calcKitSimulation();
+}
+
+function renderKitItemsList(){
+  const badge = $('bKits');
+  const totalUnits = kitSelectedItems.reduce((acc,x)=>acc+(Number(x.qty)||1), 0);
+  if(badge) badge.textContent = totalUnits;
+
+  const box = $('kitItemsList');
+  if(!box) return;
+  if(!kitSelectedItems.length){
+    box.innerHTML = '<div class="empty">Nenhum produto adicionado ao kit ainda. Escolha um produto acima e clique em + Adicionar.</div>';
+    return;
+  }
+
+  box.innerHTML = kitSelectedItems.map((it, idx) => {
+    const st = getProductStats(it.productId);
+    const liveCost = st.avgCost > 0 ? st.avgCost : (Number(it.unitCost) || 0);
+    const liveRef = Number(it.refUnitPrice) || 0;
+    const lineCost = liveCost * (Number(it.qty) || 1);
+    const lineRef = liveRef * (Number(it.qty) || 1);
+    return `
+      <div class="kit-prod-pick">
+        <div class="kit-prod-left">
+          <div class="cart-thumb">${it.photo ? `<img src="${it.photo}">` : 'Foto'}</div>
+          <div class="kit-prod-meta">
+            <div class="kit-prod-title">${escHtml(it.name)} ${it.color ? `(${escHtml(it.color)})` : ''} <span class="note">· [${escHtml(it.sku)}]</span></div>
+            <div class="kit-prod-sub">Custo unit.: <strong>${fmt(liveCost)}</strong> · Preço avulso ref.: <strong>${fmt(liveRef)}</strong> · Estoque: <strong>${st.inStock} un.</strong></div>
+            <div class="kit-prod-sub">Subtotal custo: <strong>${fmt(lineCost)}</strong> · Soma avulsa: <strong>${fmt(lineRef)}</strong></div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <button type="button" class="secondary" style="padding:6px 10px;min-height:34px;font-size:13px" onclick="updateKitItemQty(${idx}, -1)">−</button>
+          <span class="pill accent" style="font-size:12.5px;padding:5px 10px">${it.qty} un.</span>
+          <button type="button" class="secondary" style="padding:6px 10px;min-height:34px;font-size:13px" onclick="updateKitItemQty(${idx}, 1)">+</button>
+          <button type="button" class="danger-btn" style="padding:6px 10px;min-height:34px;font-size:12px" onclick="removeKitItem(${idx})">Remover</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function calcKitSimulation(){
+  const simBox = $('kitSimulationBox');
+  if(!simBox) return;
+
+  if(!kitSelectedItems.length){
+    simBox.innerHTML = '<div class="empty">Adicione pelo menos 1 produto acima para calcular preço mínimo, sugerido, teto e lucro líquido do kit.</div>';
+    return;
+  }
+
+  let totalCost = 0;
+  let totalAvulsoRef = 0;
+  let totalUnits = 0;
+  let stockShortage = false;
+
+  const linesDetail = kitSelectedItems.map(it => {
+    const prod = catalog.find(c => Number(c.id) === Number(it.productId));
+    const st = getProductStats(it.productId);
+    const q = Number(it.qty) || 1;
+    const uCost = st.avgCost > 0 ? st.avgCost : (Number(it.unitCost) || 0);
+    const uRef = (prod && Number(prod.chosen) > 0) ? Number(prod.chosen) : (Number(it.refUnitPrice) || 0);
+    if(q > st.inStock) stockShortage = true;
+    totalUnits += q;
+    totalCost += uCost * q;
+    totalAvulsoRef += uRef * q;
+    return {
+      name: (prod?.name || it.name) + ((prod?.color || it.color) ? ` (${prod?.color || it.color})` : ''),
+      qty: q,
+      uCost,
+      uRef,
+      lineCost: uCost * q,
+      lineRef: uRef * q,
+      inStock: st.inStock
+    };
+  });
+
+  const targetPct = Math.max(0, v('kitTargetPct'));
+  const kitDelivery = Math.max(0, v('kitDeliveryCost'));
+  const feeRate = Math.max(0, Math.min(99, v('kitPayMethod')));
+  const feeFactor = feeRate > 0 ? (1 - feeRate / 100) : 1;
+
+  const minProfitGoal = totalCost > 0 ? Math.max(15, Math.round(totalCost * 0.20 * 100) / 100) : 15;
+  const minPrice = (totalCost + kitDelivery + minProfitGoal) / feeFactor;
+
+  const productWithMarkup = totalCost * (1 + targetPct / 100);
+  const suggestedPrice = Math.max(minPrice, (productWithMarkup + kitDelivery) / feeFactor);
+
+  const bundleDiscountFactor = totalUnits >= 2 ? 0.95 : 0.98;
+  const highPrice = Math.max(suggestedPrice, totalAvulsoRef * bundleDiscountFactor);
+
+  const customInput = $('kitFinalPriceInput');
+  let chosenPrice = suggestedPrice;
+  if(customInput && kitCustomPriceEdited){
+    const rawNum = parseFloat(String(customInput.value || '').replace(',', '.').trim());
+    chosenPrice = Number.isFinite(rawNum) && rawNum >= 0 ? rawNum : 0;
+  }
+
+  const feeAmount = chosenPrice * (feeRate / 100);
+  const netReceived = chosenPrice - feeAmount;
+  const netProfitDelivery = netReceived - totalCost - kitDelivery;
+  const netProfitPickup = netReceived - totalCost;
+  const netMarginPct = chosenPrice > 0 ? (netProfitDelivery / chosenPrice) * 100 : 0;
+  const diffVsAvulso = chosenPrice - totalAvulsoRef;
+
+  let zoneStatus = 'Equilibrado';
+  let zoneCls = 'c-good';
+  let zoneMsg = 'Preço dentro da faixa recomendada, com giro saudável e lucro líquido positivo.';
+  if(chosenPrice < minPrice){
+    zoneStatus = 'Abaixo do Mínimo';
+    zoneCls = 'c-bad';
+    zoneMsg = `Atenção: abaixo de ${fmt(minPrice)} a margem fica apertada ou gera prejuízo após taxa (${pc(feeRate)}) e entrega (${fmt(kitDelivery)}).`;
+  }else if(chosenPrice > highPrice){
+    zoneStatus = 'Acima do Teto Sugerido';
+    zoneCls = 'c-warn';
+    zoneMsg = `Atenção: acima de ${fmt(highPrice)} o kit fica próximo ou acima da soma avulsa (${fmt(totalAvulsoRef)}), podendo demorar mais para vender.`;
+  }
+
+  simBox.innerHTML = `
+    <div class="kit-tier-grid">
+      <div class="kit-tier min">
+        <div class="t-tag">1. Preço Mínimo do Kit</div>
+        <div class="t-val">${fmt(minPrice)}</div>
+        <div class="note">Limite para não perder margem/lucro (inclui custo ${fmt(totalCost)}, entrega única ${fmt(kitDelivery)}, taxa ${pc(feeRate)} e meta mínima ${fmt(minProfitGoal)}).</div>
+      </div>
+      <div class="kit-tier sug">
+        <div class="t-tag">2. Preço Sugerido do Kit</div>
+        <div class="t-val">${fmt(suggestedPrice)}</div>
+        <div class="note">Equilíbrio entre vender bem e manter margem/acréscimo de ${targetPct.toFixed(1).replace('.', ',')}% com entrega única de ${fmt(kitDelivery)}.</div>
+      </div>
+      <div class="kit-tier high">
+        <div class="t-tag">3. Preço Alto / Teto</div>
+        <div class="t-val">${fmt(highPrice)}</div>
+        <div class="note">Teto recomendado vs. soma avulsa (${fmt(totalAvulsoRef)}). Acima disso, a venda tende a ser mais demorada.</div>
+      </div>
+    </div>
+
+    ${stockShortage ? '<div class="alert-box alert-warn">Aviso: um ou mais itens do kit têm quantidade maior que o estoque disponível no momento.</div>' : ''}
+
+    <div class="field" style="margin-top:12px">
+      <label>Escolha / digite o preço final do kit (R$)</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input id="kitFinalPriceInput" type="number" min="0" step=".01" value="${chosenPrice.toFixed(2)}" oninput="onKitFinalPriceChange(this.value)" style="max-width:240px">
+        <button type="button" class="secondary" onclick="applyKitPresetPrice(${minPrice.toFixed(2)})">Usar Mínimo (${fmt(minPrice)})</button>
+        <button type="button" class="copy-btn" onclick="applyKitPresetPrice(${suggestedPrice.toFixed(2)})">Usar Sugerido (${fmt(suggestedPrice)})</button>
+        <button type="button" class="secondary" onclick="applyKitPresetPrice(${highPrice.toFixed(2)})">Usar Teto (${fmt(highPrice)})</button>
+      </div>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi">
+        <div class="k-label">Preço final do kit</div>
+        <div class="k-val">${fmt(chosenPrice)}</div>
+      </div>
+      <div class="kpi ${netProfitDelivery < 0 ? 'bad' : (netProfitDelivery < minProfitGoal ? 'warn' : 'good')}">
+        <div class="k-label">Lucro líquido (com entrega)</div>
+        <div class="k-val">${fmt(netProfitDelivery)}</div>
+      </div>
+      <div class="kpi cyan">
+        <div class="k-label">Lucro líquido (retirada)</div>
+        <div class="k-val">${fmt(netProfitPickup)}</div>
+      </div>
+    </div>
+
+    <div class="result">
+      <div class="sub-title" style="margin-top:0">Detalhamento do kit (${totalUnits} unidade(s) · entrega única de ${fmt(kitDelivery)})</div>
+      <div class="rows">
+        <div class="row"><span>Soma dos custos dos itens</span><strong>${fmt(totalCost)}</strong></div>
+        <div class="row"><span>Entrega única do kit (não soma por item)</span><strong>${fmt(kitDelivery)}</strong></div>
+        <div class="row"><span>Soma avulsa de referência dos itens</span><strong>${fmt(totalAvulsoRef)}</strong></div>
+        <div class="row"><span>Economia / diferença vs. avulso</span><strong class="${diffVsAvulso <= 0 ? 'c-good' : 'c-warn'}">${diffVsAvulso <= 0 ? 'Desconto de ' + fmt(Math.abs(diffVsAvulso)) : '+' + fmt(diffVsAvulso) + ' acima do avulso'}</strong></div>
+        <div class="row"><span>Taxa da forma de pagamento (${pc(feeRate)})</span><strong class="c-warn">− ${fmt(feeAmount)}</strong></div>
+        <div class="row"><span>Valor líquido recebido após taxa</span><strong>${fmt(netReceived)}</strong></div>
+        <div class="row"><span>Margem líquida (com entrega)</span><strong class="${netMarginPct < 0 ? 'c-bad' : (netMarginPct < 12 ? 'c-warn' : 'c-good')}">${pc(netMarginPct)}</strong></div>
+        <div class="row"><span>Avaliação da faixa de preço</span><strong class="${zoneCls}">${escHtml(zoneStatus)}</strong></div>
+      </div>
+      <p class="hint" style="margin-top:10px">${escHtml(zoneMsg)}</p>
+      <div class="actions" style="margin-bottom:0">
+        <button type="button" class="copy-btn" onclick="copyKitSummary()">Copiar resumo do kit</button>
+      </div>
+    </div>
+
+    <div class="result">
+      <div class="sub-title" style="margin-top:0">Itens que compõem o kit</div>
+      <table class="mini-table">
+        <thead>
+          <tr>
+            <th>Produto</th>
+            <th>Qtd</th>
+            <th>Custo total</th>
+            <th>Avulso ref.</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${linesDetail.map(l => `
+            <tr>
+              <td>${escHtml(l.name)}</td>
+              <td>${l.qty} un.</td>
+              <td class="c-warn">${fmt(l.lineCost)}</td>
+              <td><strong>${fmt(l.lineRef)}</strong></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+
+function copyKitSummary(){
+  if(!kitSelectedItems.length) return alert('Adicione itens ao kit primeiro.');
+  const kitTitle = ($('kitName')?.value || '').trim() || 'Kit Promocional';
+  const kitDelivery = Math.max(0, v('kitDeliveryCost'));
+  const feeRate = Math.max(0, Math.min(99, v('kitPayMethod')));
+  const customInput = $('kitFinalPriceInput');
+  let totalCost = 0, totalAvulsoRef = 0, totalUnits = 0;
+  const itemLines = kitSelectedItems.map(it => {
+    const prod = catalog.find(c => Number(c.id) === Number(it.productId));
+    const st = getProductStats(it.productId);
+    const q = Number(it.qty) || 1;
+    const uCost = st.avgCost > 0 ? st.avgCost : (Number(it.unitCost) || 0);
+    const uRef = (prod && Number(prod.chosen) > 0) ? Number(prod.chosen) : (Number(it.refUnitPrice) || 0);
+    totalUnits += q;
+    totalCost += uCost * q;
+    totalAvulsoRef += uRef * q;
+    const labelName = (prod?.name || it.name) + ((prod?.color || it.color) ? ` (${prod?.color || it.color})` : '');
+    return `• ${q}x ${labelName} — Avulso ref.: ${fmt(uRef * q)}`;
+  });
+  const targetPct = Math.max(0, v('kitTargetPct'));
+  const feeFactor = feeRate > 0 ? (1 - feeRate / 100) : 1;
+  const minProfitGoal = totalCost > 0 ? Math.max(15, Math.round(totalCost * 0.20 * 100) / 100) : 15;
+  const minPrice = (totalCost + kitDelivery + minProfitGoal) / feeFactor;
+  const suggestedPrice = Math.max(minPrice, (totalCost * (1 + targetPct / 100) + kitDelivery) / feeFactor);
+  let finalPrice = suggestedPrice;
+  if(customInput){
+    const parsed = parseFloat(String(customInput.value || '').replace(',', '.').trim());
+    if(Number.isFinite(parsed) && parsed >= 0) finalPrice = parsed;
+  }
+  const netReceived = finalPrice * (1 - feeRate / 100);
+  const netProfitDeliv = netReceived - totalCost - kitDelivery;
+  const txt = [
+    `📦 *${kitTitle}*`,
+    ...itemLines,
+    `🚚 Entrega única do kit: ${fmt(kitDelivery)}`,
+    `💰 Preço do kit: ${fmt(finalPrice)} (Avulso ref.: ${fmt(totalAvulsoRef)})`,
+    `✅ Lucro líquido (com entrega): ${fmt(netProfitDeliv)}`
+  ].join('\n');
+  copyTextSafe(txt, 'Resumo do kit copiado!');
+}
+
+function onKitFinalPriceChange(val){
+  kitCustomPriceEdited = true;
+  calcKitSimulation();
+  const inp = $('kitFinalPriceInput');
+  if(inp && document.activeElement !== inp){
+    inp.value = val;
+  }
+}
+
+function applyKitPresetPrice(numVal){
+  kitCustomPriceEdited = true;
+  calcKitSimulation();
+  const inp = $('kitFinalPriceInput');
+  if(inp){
+    inp.value = Number(numVal || 0).toFixed(2);
+  }
+}
+
 /* ==================== REFRESH GERAL ==================== */
 async function refreshAll(){
   [catalog,purchases,sales]=await Promise.all([
@@ -5391,6 +5947,9 @@ async function refreshAll(){
   renderAuditLogs();
   renderPermissionsTab();
   renderEmployeesTab();
+  renderKitProductOptions();
+  renderKitItemsList();
+  calcKitSimulation();
   updateActorBadgeUI();
   renderSessionAvatarUI();
 }
