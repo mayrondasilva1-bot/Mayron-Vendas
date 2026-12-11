@@ -107,6 +107,8 @@ h2{font-size:16.5px;font-weight:750;margin:0 0 14px;display:flex;align-items:cen
 }
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+.cat-top-row{display:grid;grid-template-columns:1.1fr 1.45fr 0.72fr 0.73fr;gap:11px}
+.pur-prod-row{display:grid;grid-template-columns:1.35fr 0.65fr 0.72fr;gap:11px;align-items:start}
 .field{margin:0 0 13px}
 label{display:block;font-size:13px;font-weight:650;margin-bottom:6px;color:#cbd5e1}
 input,select,textarea{
@@ -467,7 +469,7 @@ button:active{transform:scale(.98)}
 }
 
 @media(max-width:640px){
-  .grid,.grid-3,.toolbar,.kpi-strip,.kpi-strip-2{grid-template-columns:1fr}
+  .grid,.grid-3,.cat-top-row,.pur-prod-row,.toolbar,.kpi-strip,.kpi-strip-2{grid-template-columns:1fr}
   .item-card{grid-template-columns:80px 1fr;padding:12px}
   .thumb{width:80px}
   .deliv-header{flex-direction:column;align-items:stretch}
@@ -889,7 +891,7 @@ button:active{transform:scale(.98)}
 
     <div class="card">
       <h2><span class="step-num">1</span> Cadastro do Produto (Catálogo Base)</h2>
-      <div class="grid-3">
+      <div class="cat-top-row">
         <div class="field">
           <label>SKU / Código interno</label>
           <input id="pSku" placeholder="Ex.: NK61-PT" maxlength="30">
@@ -899,8 +901,16 @@ button:active{transform:scale(.98)}
           <input id="pName" placeholder="Ex.: Teclado Mecânico NK61" maxlength="90">
         </div>
         <div class="field">
-          <label>Cor / Variação</label>
-          <input id="pColor" placeholder="Ex.: Preto · Switch Azul" maxlength="40">
+          <label>Cor</label>
+          <input id="pColor" placeholder="Ex.: Preto" maxlength="40">
+        </div>
+        <div class="field">
+          <label>Embalagem / Caixa</label>
+          <select id="pPackaging">
+            <option value="">Selecionar...</option>
+            <option value="Com caixa">Com caixa</option>
+            <option value="Sem caixa">Sem caixa</option>
+          </select>
         </div>
       </div>
 
@@ -1075,7 +1085,7 @@ button:active{transform:scale(.98)}
     <div class="card">
       <h2>Produtos Cadastrados no Catálogo (<span id="catCount">0</span>)</h2>
       <div class="toolbar">
-        <input id="catSearch" placeholder="Buscar por SKU, nome, cor ou categoria...">
+        <input id="catSearch" placeholder="Buscar por SKU, nome, cor, embalagem ou categoria...">
         <select id="catFilter">
           <option value="">Todas as categorias</option>
         </select>
@@ -1092,9 +1102,37 @@ button:active{transform:scale(.98)}
         Enquanto a <strong>Data de chegada</strong> estiver vazia, o pedido fica como <em>Em trânsito</em>. Assim que você preencher a data de chegada, os itens entram automaticamente no seu <strong>Estoque</strong>!
       </p>
 
-      <div class="field">
-        <label>Selecione o produto cadastrado</label>
-        <select id="purProduct"></select>
+      <div class="pur-prod-row">
+        <div class="field">
+          <label>Selecione o produto cadastrado</label>
+          <select id="purProduct"></select>
+        </div>
+        <div class="field">
+          <label>Garantia</label>
+          <select id="purWarrantyStatus" onchange="syncPurchaseWarrantyUI()">
+            <option value="none">Sem garantia</option>
+            <option value="yes">Com garantia</option>
+          </select>
+        </div>
+        <div class="field" id="purWarrantyMonthsField">
+          <label>Tempo de garantia (meses)</label>
+          <select id="purWarrantyMonths">
+            <option value="1">1 mês de garantia</option>
+            <option value="2">2 meses de garantia</option>
+            <option value="3">3 meses de garantia</option>
+            <option value="4">4 meses de garantia</option>
+            <option value="5">5 meses de garantia</option>
+            <option value="6">6 meses de garantia</option>
+            <option value="7">7 meses de garantia</option>
+            <option value="8">8 meses de garantia</option>
+            <option value="9">9 meses de garantia</option>
+            <option value="10">10 meses de garantia</option>
+            <option value="11">11 meses de garantia</option>
+            <option value="12">12 meses de garantia</option>
+            <option value="16">16 meses de garantia</option>
+            <option value="24">24 meses de garantia</option>
+          </select>
+        </div>
       </div>
 
       <div id="purPreviewBox" class="hidden" style="margin-bottom:12px"></div>
@@ -1140,7 +1178,7 @@ button:active{transform:scale(.98)}
     <div class="card">
       <h2>Histórico de Compras</h2>
       <div class="toolbar">
-        <input id="purSearch" placeholder="Buscar compra por produto, SKU ou rastreio...">
+        <input id="purSearch" placeholder="Buscar compra por produto, SKU, garantia ou rastreio...">
         <select id="purFilterStatus">
           <option value="all">Todas as compras</option>
           <option value="transit">Em trânsito (sem chegada)</option>
@@ -1686,6 +1724,24 @@ let catalog=[],purchases=[],sales=[],saleCart=[];
 let currentActiveTab = 'calc';
 let noRestockModalProdId = null;
 
+function syncPurchaseWarrantyUI(){
+  const statusEl = $('purWarrantyStatus');
+  const monthsField = $('purWarrantyMonthsField');
+  const monthsSel = $('purWarrantyMonths');
+  if(!statusEl || !monthsField) return;
+  const hasWarranty = statusEl.value === 'yes';
+  monthsField.classList.toggle('hidden', !hasWarranty);
+  if(hasWarranty && monthsSel && !monthsSel.value){
+    monthsSel.value = '1';
+  }
+}
+
+function formatWarrantySummary(hasWarranty, warrantyMonths){
+  if(!hasWarranty) return 'Sem garantia';
+  const m = Number(warrantyMonths) || 1;
+  return `${m} ${m === 1 ? 'mês' : 'meses'} de garantia`;
+}
+
 const getFulfillment=()=>document.querySelector('[name=fulfillment]:checked')?.value || 'delivery';
 
 function getStandardDeliveryCost(){
@@ -2041,6 +2097,7 @@ function reopenCatalogCropFromCurrent(){
 function clearProductForm(silent){
   editProdId=null;editedPrice=false;
   $('pSku').value='';$('pName').value='';$('pColor').value='';
+  if($('pPackaging')) $('pPackaging').value='';
   $('pSupplier').value='';
   syncCategorySelectOptions('Teclados');$('pNotes').value='';
   $('cost').value=100;$('percent').value=60;$('delivery').value=9;
@@ -2063,10 +2120,12 @@ $('saveProduct').onclick=async()=>{
   if(!name) return alert('Informe o nome do produto.');
   const existingProd = editProdId ? catalog.find(z=>Number(z.id)===Number(editProdId)) : null;
   const sku=$('pSku').value.trim().toUpperCase() || ('SKU-'+Date.now().toString().slice(-4));
+  const packaging = $('pPackaging') ? $('pPackaging').value.trim() : '';
   const item={
     sku,
     name,
     color:$('pColor').value.trim(),
+    packaging,
     category:$('pCategory').value.trim()||'Geral',
     supplier:$('pSupplier').value.trim(),
     notes:$('pNotes').value.trim(),
@@ -2093,9 +2152,9 @@ $('saveProduct').onclick=async()=>{
   await appendAuditLog('Catálogo', editProdId ? 'update' : 'create', {
     entity: 'Catálogo',
     action: editProdId ? 'editou produto' : 'cadastrou produto',
-    target: item.name + (item.color ? ' (' + item.color + ')' : ''),
+    target: item.name + (item.color ? ' (' + item.color + ')' : '') + (item.packaging ? ' · ' + item.packaging : ''),
     sku: item.sku,
-    values: `Custo: ${fmt(item.cost)} · Venda: ${fmt(item.chosen)} · Lucro est.: ${fmt(item.profit)} · Categoria: ${item.category}`
+    values: `Custo: ${fmt(item.cost)} · Venda: ${fmt(item.chosen)} · Lucro est.: ${fmt(item.profit)} · Categoria: ${item.category}${item.packaging ? ' · Embalagem: ' + item.packaging : ''}`
   });
   clearProductForm(true);
   await refreshAll();
@@ -2108,6 +2167,7 @@ function loadProduct(id,asDuplicate=false){
   $('pSku').value=asDuplicate?(x.sku+'-COPY'):x.sku;
   $('pName').value=asDuplicate?(x.name+' (Cópia)'):x.name;
   $('pColor').value=x.color||'';
+  if($('pPackaging')) $('pPackaging').value=x.packaging||'';
   syncCategorySelectOptions(x.category||'Teclados');
   $('pSupplier').value=x.supplier||'';
   $('pNotes').value=x.notes||'';
@@ -2225,7 +2285,8 @@ async function reenableRestock(prodId){
 
 $('copySummary').onclick=async()=>{
   const r=calcPricing();if(!r)return;
-  const title=($('pName').value.trim()||'Produto')+($('pColor').value.trim()?' ('+$('pColor').value.trim()+')':'');
+  const packVal = $('pPackaging') ? $('pPackaging').value.trim() : '';
+  const title=($('pName').value.trim()||'Produto')+($('pColor').value.trim()?' ('+$('pColor').value.trim()+')':'')+(packVal?' · '+packVal:'');
   const txt=[
     '📦 *'+title+'*',
     '💰 Preço: '+fmt(r.customer)+' ('+paymentLabel()+')',
@@ -2254,7 +2315,7 @@ function renderCatalog(){
   const q=$('catSearch').value.toLocaleLowerCase('pt-BR').trim();
   const list=catalog.filter(x=>{
     const matchCat=!curCat || x.category===curCat;
-    const hay=[x.sku,x.name,x.color,x.category,x.supplier].join(' ').toLocaleLowerCase('pt-BR');
+    const hay=[x.sku,x.name,x.color,x.packaging||'',x.category,x.supplier].join(' ').toLocaleLowerCase('pt-BR');
     return matchCat && hay.includes(q);
   }).sort((a,b)=>(b.updated||'').localeCompare(a.updated||''));
 
@@ -2273,11 +2334,12 @@ function renderCatalog(){
       <div class="thumb">${x.photo?'<img src="'+x.photo+'">':'Sem foto'}</div>
       <div class="item-body">
         <h3>${escHtml(x.name)} ${x.color?'· '+escHtml(x.color):''}</h3>
-        <div class="stack-line">Código/SKU: <strong>${escHtml(x.sku)}</strong> · Categoria: <strong>${escHtml(x.category||'Geral')}</strong></div>
+        <div class="stack-line">Código/SKU: <strong>${escHtml(x.sku)}</strong> · Categoria: <strong>${escHtml(x.category||'Geral')}</strong>${x.packaging?' · Embalagem: <strong>'+escHtml(x.packaging)+'</strong>':''}</div>
         <div class="stack-line">Custo base: <strong>${fmt(x.cost)}</strong></div>
         <div class="stack-line">Preço de venda: <strong>${fmt(x.chosen)}</strong></div>
         <div class="pills">
           <span class="pill ${(x.profit||0)<0?'bad':'good'}">Lucro est.: ${fmt(x.profit||0)}</span>
+          ${x.packaging?`<span class="pill ${x.packaging==='Com caixa'?'cyan':''}">${escHtml(x.packaging)}</span>`:''}
           ${isNoRestock
             ? `<span class="pill bad">Não repor</span>${st.inStock>0?`<span class="pill">Em estoque: ${st.inStock} un.</span>`:''}`
             : `<span class="pill ${st.inStock>0?'good':'bad'}">${st.inStock>0?'Em estoque: '+st.inStock+' un.':'Sem estoque (0 un.) · Repor'}</span>`
@@ -2357,7 +2419,7 @@ function onPurchaseProductChange(){
       <div class="cart-thumb">${p.photo?'<img src="'+p.photo+'">':'Foto'}</div>
       <div>
         <strong>${escHtml(p.name)}</strong> ${p.color?'('+escHtml(p.color)+')':''}<br>
-        <span class="note">SKU: ${escHtml(p.sku)} · Categoria: ${escHtml(p.category)}</span>
+        <span class="note">SKU: ${escHtml(p.sku)} · Categoria: ${escHtml(p.category)}${p.packaging?' · '+escHtml(p.packaging):''}</span>
       </div>
     </div>`;
   const purThumb = $('purPreviewBox').querySelector('.cart-thumb');
@@ -2376,8 +2438,12 @@ function calcPurchasePreview(){
   const totalRev=q*sp;
   const grossProfit=totalRev-totalCost;
   const arrived=$('purArrivalDate').value.trim()!=='';
+  const hasWarranty = $('purWarrantyStatus') ? $('purWarrantyStatus').value === 'yes' : false;
+  const warrantyMonths = $('purWarrantyMonths') ? Number($('purWarrantyMonths').value) || 1 : 1;
+  const warrantyTxt = formatWarrantySummary(hasWarranty, warrantyMonths);
   $('purCalcBox').innerHTML=`
     <div class="rows">
+      <div class="row"><span>Garantia do fornecedor</span><strong class="${hasWarranty?'c-good':'muted'}">${escHtml(warrantyTxt)}</strong></div>
       <div class="row"><span>Investimento total (${q} unid.)</span><strong>${fmt(totalCost)}</strong></div>
       <div class="row"><span>Retorno bruto previsto</span><strong>${fmt(totalRev)}</strong></div>
       <div class="row"><span>Lucro bruto estimado do lote</span><strong class="${grossProfit<0?'c-bad':'c-good'}">${fmt(grossProfit)}</strong></div>
@@ -2388,6 +2454,8 @@ function calcPurchasePreview(){
 ['purQty','purUnitCost','purSalePrice'].forEach(id=>$(id).addEventListener('input',calcPurchasePreview));
 $('purArrivalDate').addEventListener('change',calcPurchasePreview);
 $('purProduct').addEventListener('change',onPurchaseProductChange);
+if($('purWarrantyStatus')) $('purWarrantyStatus').addEventListener('change',()=>{syncPurchaseWarrantyUI();calcPurchasePreview();});
+if($('purWarrantyMonths')) $('purWarrantyMonths').addEventListener('change',calcPurchasePreview);
 
 $('savePurchase').onclick=async()=>{
   if(!canAccessTab('purchases')) return alert('Você não tem permissão para esta aba.');
@@ -2403,6 +2471,9 @@ $('savePurchase').onclick=async()=>{
   const orderDate=$('purOrderDate').value || todayStr();
   const arrivalDate=$('purArrivalDate').value;
   const tracking=$('purTracking').value.trim();
+  const hasWarranty = $('purWarrantyStatus') ? $('purWarrantyStatus').value === 'yes' : false;
+  const warrantyMonths = hasWarranty && $('purWarrantyMonths') ? (parseInt($('purWarrantyMonths').value, 10) || 1) : 0;
+  const warrantyLabel = formatWarrantySummary(hasWarranty, warrantyMonths);
 
   const purRec = {
     productId:prodId,
@@ -2412,6 +2483,9 @@ $('savePurchase').onclick=async()=>{
     orderDate,
     arrivalDate,
     tracking,
+    hasWarranty,
+    warrantyMonths,
+    warrantyLabel,
     created:new Date(getAdjustedNowMs()).toISOString()
   };
   ensureRecordCloudId('purchases', purRec);
@@ -2424,7 +2498,7 @@ $('savePurchase').onclick=async()=>{
     target: purProd ? (purProd.name + (purProd.color ? ' (' + purProd.color + ')' : '')) : ('Produto #' + prodId),
     sku: purProd?.sku || '',
     qty: qty + ' un.',
-    values: `Custo unit.: ${fmt(unitCost)} · Total: ${fmt(qty*unitCost)} · Venda prevista: ${fmt(salePrice)}`,
+    values: `Custo unit.: ${fmt(unitCost)} · Total: ${fmt(qty*unitCost)} · Venda prevista: ${fmt(salePrice)} · Garantia: ${warrantyLabel}`,
     extraLines: [
       `Pedido: ${formatDateBR(orderDate)} · Chegada: ${arrivalDate ? formatDateBR(arrivalDate) : 'Em trânsito'}`,
       tracking ? `Rastreio/Loja: ${tracking}` : ''
@@ -2434,6 +2508,9 @@ $('savePurchase').onclick=async()=>{
   $('purQty').value=1;
   $('purArrivalDate').value='';
   $('purTracking').value='';
+  if($('purWarrantyStatus')) $('purWarrantyStatus').value='none';
+  if($('purWarrantyMonths')) $('purWarrantyMonths').value='1';
+  syncPurchaseWarrantyUI();
   calcPurchasePreview();
   await refreshAll();
   toast(arrivalDate?'Compra registrada e enviada ao Estoque!':'Compra registrada como Em Trânsito!');
@@ -2441,6 +2518,9 @@ $('savePurchase').onclick=async()=>{
 
 $('clearPurchase').onclick=()=>{
   $('purQty').value=1;$('purOrderDate').value=todayStr();$('purArrivalDate').value='';$('purTracking').value='';
+  if($('purWarrantyStatus')) $('purWarrantyStatus').value='none';
+  if($('purWarrantyMonths')) $('purWarrantyMonths').value='1';
+  syncPurchaseWarrantyUI();
   calcPurchasePreview();
 };
 
@@ -2511,7 +2591,8 @@ function renderPurchases(){
     const arrived=!!(p.arrivalDate && p.arrivalDate.trim()!=='');
     if(stFilter==='transit' && arrived) return false;
     if(stFilter==='arrived' && !arrived) return false;
-    const hay=[prod?.name||'',prod?.sku||'',prod?.color||'',p.tracking||''].join(' ').toLocaleLowerCase('pt-BR');
+    const wLabel = p.warrantyLabel || formatWarrantySummary(!!p.hasWarranty, p.warrantyMonths);
+    const hay=[prod?.name||'',prod?.sku||'',prod?.color||'',p.tracking||'',wLabel].join(' ').toLocaleLowerCase('pt-BR');
     return hay.includes(q);
   }).sort((a,b)=>(b.created||'').localeCompare(a.created||''));
 
@@ -2525,6 +2606,9 @@ function renderPurchases(){
     const prod=catalog.find(c=>c.id===Number(p.productId));
     const arrived=!!(p.arrivalDate && p.arrivalDate.trim()!=='');
     const unitProfit=(Number(p.salePrice)||0)-(Number(p.unitCost)||0);
+    const hasWarranty = p.hasWarranty !== undefined ? !!p.hasWarranty : (Number(p.warrantyMonths) > 0);
+    const warrantyMonths = Number(p.warrantyMonths) || 1;
+    const wLabel = p.warrantyLabel || formatWarrantySummary(hasWarranty, warrantyMonths);
     const el=document.createElement('div');
     el.className='item-card';
     el.innerHTML=`
@@ -2534,9 +2618,11 @@ function renderPurchases(){
         <div class="stack-line">Quantidade comprada: <strong>${p.qty} un.</strong> · Custo unit.: <strong>${fmt(p.unitCost)}</strong> (Total: ${fmt(p.qty*p.unitCost)})</div>
         <div class="stack-line">Venda prevista: <strong>${fmt(p.salePrice)}</strong> · Lucro bruto unit.: <strong class="${unitProfit<0?'c-bad':'c-good'}">${fmt(unitProfit)}</strong></div>
         <div class="stack-line">Pedido em: <strong>${formatDateBR(p.orderDate)}</strong> · Chegada: <strong>${arrived?formatDateBR(p.arrivalDate):'Aguardando'}</strong></div>
+        <div class="stack-line">Garantia: <strong>${escHtml(wLabel)}</strong></div>
         ${p.tracking?'<div class="stack-line">Rastreio/Loja: <strong>'+escHtml(p.tracking)+'</strong></div>':''}
         <div class="pills">
           <span class="pill ${arrived?'good':'warn'}">${arrived?'Recebido no Estoque':'Em trânsito'}</span>
+          <span class="pill ${hasWarranty?'cyan':''}">${escHtml(wLabel)}</span>
         </div>
         <div class="card-actions">
           ${!arrived?'<button type="button" class="copy-btn" onclick="markPurchaseArrived('+p.id+')">Confirmar Chegada Hoje</button>':''}
@@ -3469,6 +3555,7 @@ $('importAllFile').onchange=async e=>{
           sku:'IMP-'+Math.floor(Math.random()*9000+1000),
           name:x.name||'Produto',
           color:'',
+          packaging:x.packaging||'',
           category:'Importados',
           supplier:x.supplier||'',
           notes:x.notes||'',
@@ -4599,8 +4686,12 @@ async function handleSignupSubmit(ev){
   const phone = String($('signupPhone').value || '').trim();
   const pwd = String($('signupPassword').value || '');
 
-  if(fullName.split(' ').filter(Boolean).length < 2){
-    alert('Informe nome e sobrenome.');
+  if(fullName.split(' ').length < 2){
+    alert('Digite seu nome completo (nome e sobrenome).');
+    return;
+  }
+  if(!birthDate){
+    alert('Informe sua data de nascimento.');
     return;
   }
   if(!isValidBrMobilePhone(phone)){
@@ -4615,49 +4706,52 @@ async function handleSignupSubmit(ev){
   const existing = accountsCache.find(a => String(a.email||'').toLowerCase() === email);
   if(existing){
     if(existing.status === 'pending'){
-      $('signupBannerMsg').textContent = 'Este e-mail já possui solicitação pendente de aprovação do administrador.';
+      $('signupBannerMsg').textContent = 'Este e-mail já possui uma solicitação pendente de aprovação.';
       $('signupBannerMsg').classList.remove('hidden');
       return;
     }
     if(existing.status === 'approved'){
-      alert('Este e-mail já está cadastrado e aprovado. Faça login na aba Entrar.');
+      alert('Este e-mail já possui conta cadastrada. Faça login na aba "Entrar".');
       setAuthMode('login');
       $('loginEmail').value = email;
       return;
     }
-  }
-
-  const accountId = generateAccountId();
-  const newAcc = {
-    accountId,
-    fullName,
-    displayName: toFirstAndLastName(fullName),
-    email,
-    birthDate,
-    phone,
-    photo: '',
-    passwordHash: hashPasswordSimple(pwd),
-    role: 'custom',
-    status: 'pending',
-    allowedTabs: ['calc', 'stock', 'sales', 'deliveries'],
-    createdAt: new Date(getAdjustedNowMs()).toISOString()
-  };
-
-  if(existing){
-    accountsCache = accountsCache.map(a => String(a.email||'').toLowerCase() === email ? newAcc : a);
+    existing.fullName = fullName;
+    existing.displayName = toFirstAndLastName(fullName);
+    existing.birthDate = birthDate;
+    existing.phone = phone;
+    existing.passwordHash = hashPasswordSimple(pwd);
+    existing.status = 'pending';
+    existing.role = 'custom';
+    existing.allowedTabs = ['calc'];
+    existing.updatedAt = new Date(getAdjustedNowMs()).toISOString();
   }else{
-    accountsCache.push(newAcc);
+    accountsCache.push({
+      accountId: generateAccountId(),
+      fullName,
+      displayName: toFirstAndLastName(fullName),
+      email,
+      birthDate,
+      phone,
+      photo: '',
+      passwordHash: hashPasswordSimple(pwd),
+      role: 'custom',
+      status: 'pending',
+      allowedTabs: ['calc'],
+      createdAt: new Date(getAdjustedNowMs()).toISOString()
+    });
   }
-  await saveAccountsToStorage();
 
-  $('signupBannerMsg').textContent = `Cadastro enviado com sucesso (ID: ${accountId})! Aguarde a aprovação do administrador para liberar seu login.`;
-  $('signupBannerMsg').classList.remove('hidden');
-  $('signupPassword').value = '';
+  await saveAccountsToStorage();
+  const createdAcc = accountsCache.find(a => String(a.email||'').toLowerCase() === email);
+  await appendAuditLog('Permissões','auth',`Nova solicitação de acesso criada por ${toFirstAndLastName(fullName)} (${email}) — aguardando aprovação.`, createdAcc ? `ID da conta: ${createdAcc.accountId}` : '');
+
+  $('signupForm').reset();
   updatePasswordStrengthUI();
-  renderPermissionsTab();
-  renderEmployeesTab();
-  await appendAuditLog('Permissões','auth',`Nova solicitação de acesso criada por ${newAcc.displayName} (${newAcc.email}) — aguardando aprovação.`, `ID da conta: ${accountId} · Contato: ${phone}`);
-  toast('Cadastro enviado! Aguardando aprovação.');
+  setAuthMode('login');
+  $('loginEmail').value = email;
+  showLoginBanner('Conta criada! Aguarde a aprovação do administrador para entrar.', true);
+  toast('Cadastro enviado para aprovação!');
 }
 
 async function handleForgotSubmit(ev){
@@ -4666,7 +4760,7 @@ async function handleForgotSubmit(ev){
 
   const email = String($('forgotEmail').value || '').trim().toLowerCase();
   const birthDate = String($('forgotBirthDate').value || '').trim();
-  const phoneDigits = String($('forgotPhone').value || '').replace(/\D/g, '');
+  const phone = String($('forgotPhone').value || '').trim();
   const newPwd = String($('forgotNewPassword').value || '');
 
   if(newPwd.length < 6){
@@ -4676,391 +4770,335 @@ async function handleForgotSubmit(ev){
 
   const acc = accountsCache.find(a => String(a.email||'').toLowerCase() === email);
   if(!acc){
-    alert('Não encontramos conta com este e-mail.');
+    alert('Não encontramos nenhuma conta com este e-mail.');
     return;
   }
-  const accPhoneDigits = String(acc.phone || '').replace(/\D/g, '');
-  if((acc.birthDate && acc.birthDate !== birthDate) || (accPhoneDigits && accPhoneDigits !== phoneDigits)){
-    alert('A data de nascimento ou o número de contato não conferem com o cadastro.');
+
+  const samePhone = String(acc.phone||'').replace(/\D/g,'') === phone.replace(/\D/g,'');
+  const sameBirth = !acc.birthDate || acc.birthDate === birthDate;
+
+  if(!samePhone || !sameBirth){
+    alert('Os dados informados (data de nascimento ou número de contato) não conferem com o cadastro.');
     return;
   }
 
   acc.passwordHash = hashPasswordSimple(newPwd);
   acc.updatedAt = new Date(getAdjustedNowMs()).toISOString();
   await saveAccountsToStorage();
+  await appendAuditLog('Autenticação','auth',`Senha redefinida para a conta ${toFirstAndLastName(acc.fullName)} (${acc.email}).`, `ID da conta: ${acc.accountId}`);
 
-  $('forgotNewPassword').value = '';
+  $('forgotForm').reset();
   setAuthMode('login');
   $('loginEmail').value = email;
-  showLoginBanner('Senha redefinida com sucesso! Faça login com sua nova senha.', true);
-  await appendAuditLog('Autenticação','auth',`Senha redefinida para a conta ${acc.displayName} (${acc.email}).`, `ID da conta: ${acc.accountId}`);
+  showLoginBanner('Senha redefinida com sucesso! Entre com sua nova senha.', true);
   toast('Senha redefinida!');
 }
 
 async function logoutCurrentUser(){
   const who = activeSession ? (activeSession.displayName || activeSession.email) : '';
-  const whoId = activeSession ? activeSession.accountId : '';
-  if(who) await appendAuditLog('Autenticação','auth',`Usuário ${who} saiu do sistema.`, whoId ? `ID da conta: ${whoId}` : '');
+  const whoId = activeSession?.accountId || '';
   clearStoredSessions();
   applySessionToUI(null);
-  setAuthMode('login');
   showLoginBanner('', false);
-  toast('Você saiu do sistema.');
-}
-
-async function approvePendingUser(emailEncoded){
-  if(!canManagePermissions()) return alert('Sem permissão para aprovar solicitações.');
-  const email = decodeURIComponent(emailEncoded);
-  const acc = accountsCache.find(a => String(a.email||'').toLowerCase() === email.toLowerCase());
-  if(!acc) return;
-  acc.status = 'approved';
-  acc.role = acc.role === 'owner' ? 'owner' : 'custom';
-  if(!Array.isArray(acc.allowedTabs) || !acc.allowedTabs.length){
-    acc.allowedTabs = ['calc', 'stock', 'sales', 'deliveries'];
+  setAuthMode('login');
+  if(who){
+    await appendAuditLog('Autenticação','auth',`Usuário ${who} saiu do sistema.`, whoId ? `ID da conta: ${whoId}` : '');
   }
-  acc.approvedAt = new Date(getAdjustedNowMs()).toISOString();
-  await saveAccountsToStorage();
-  renderPermissionsTab();
-  renderEmployeesTab();
-  await appendAuditLog('Permissões','auth',`Aprovou a conta de ${acc.displayName} (${acc.email}) e enviou para Funcionários.`, `ID da conta: ${acc.accountId}`);
-  toast('Conta de ' + acc.displayName + ' aprovada!');
-}
-
-async function rejectPendingUser(emailEncoded){
-  if(!canManagePermissions()) return alert('Sem permissão para recusar solicitações.');
-  const email = decodeURIComponent(emailEncoded);
-  const acc = accountsCache.find(a => String(a.email||'').toLowerCase() === email.toLowerCase());
-  if(!acc) return;
-  if(!confirm('Recusar a solicitação de acesso de "' + acc.fullName + '"?')) return;
-  acc.status = 'rejected';
-  await saveAccountsToStorage();
-  renderPermissionsTab();
-  renderEmployeesTab();
-  await appendAuditLog('Permissões','delete',`Recusou a solicitação de acesso de ${acc.displayName} (${acc.email}).`, `ID da conta: ${acc.accountId}`);
-  toast('Solicitação recusada.');
+  toast('Você saiu da conta.');
 }
 
 function renderPermissionsTab(){
-  const pending = accountsCache.filter(a => a.status === 'pending');
-  const approved = accountsCache.filter(a => a.status === 'approved');
-  if($('bPendingUsers')) $('bPendingUsers').textContent = pending.length;
-  if($('permPendingCount')) $('permPendingCount').textContent = pending.length;
-  if($('permApprovedCount')) $('permApprovedCount').textContent = approved.length;
+  const pendingAll = accountsCache.filter(a => a.status === 'pending');
+  const approvedAll = accountsCache.filter(a => a.status === 'approved');
+
+  if($('bPendingUsers')) $('bPendingUsers').textContent = pendingAll.length;
+  if($('permPendingCount')) $('permPendingCount').textContent = pendingAll.length;
+  if($('permApprovedCount')) $('permApprovedCount').textContent = approvedAll.length;
 
   const listEl = $('pendingRequestsList');
   if(!listEl) return;
 
   const q = ($('permSearch')?.value || '').toLocaleLowerCase('pt-BR').trim();
-  const filtered = pending.filter(a => {
-    const hay = [a.fullName || '', a.email || '', a.phone || '', a.accountId || ''].join(' ').toLocaleLowerCase('pt-BR');
+  const filtered = pendingAll.filter(a => {
+    const hay = [a.fullName||'', a.email||'', a.phone||'', a.accountId||''].join(' ').toLocaleLowerCase('pt-BR');
     return hay.includes(q);
   });
 
   if(!filtered.length){
-    listEl.innerHTML = pending.length
-      ? '<div class="empty">Nenhuma solicitação corresponde à busca.</div>'
-      : '<div class="empty">Nenhuma solicitação de acesso pendente no momento.</div>';
+    listEl.innerHTML = '<div class="empty">Nenhuma solicitação de acesso pendente no momento.</div>';
     return;
   }
 
-  listEl.innerHTML = filtered.map(a => {
-    const enc = encodeURIComponent(a.email);
-    const createdTxt = a.createdAt ? formatManausDateTime(a.createdAt) : '—';
+  listEl.innerHTML = filtered.map(acc => {
+    const safeKey = encodeURIComponent(acc.email);
+    const defaultChecks = ['calc','purchases','stock','sales','deliveries'];
     return `
       <div class="staff-card">
         <div class="staff-header">
           <div>
-            <h3 class="staff-name">${escHtml(a.fullName)} <span class="note">(${escHtml(toFirstAndLastName(a.fullName))})</span></h3>
-            <div class="stack-line">E-mail: <strong>${escHtml(a.email)}</strong> · ID: <strong>${escHtml(a.accountId || '—')}</strong></div>
-            <div class="stack-line">Contato: <strong>${escHtml(a.phone || '—')}</strong> · Nascimento: <strong>${escHtml(formatDateBR(a.birthDate))}</strong></div>
-            <div class="stack-line">Solicitado em: <strong>${escHtml(createdTxt)}</strong></div>
+            <div class="staff-name">${escHtml(acc.fullName || acc.email)} <span class="note">· ID: ${escHtml(acc.accountId || '—')}</span></div>
+            <div class="note">E-mail: <strong>${escHtml(acc.email)}</strong> · Contato: <strong>${escHtml(acc.phone || '—')}</strong></div>
+            <div class="note">Nascimento: <strong>${escHtml(formatDateBR(acc.birthDate))}</strong> · Solicitado em: <strong>${escHtml(formatManausDateTime(acc.createdAt))}</strong></div>
           </div>
           <span class="pill warn">⏳ Aguardando aprovação</span>
         </div>
-        <div class="card-actions" style="margin-top:8px">
-          <button type="button" class="copy-btn" onclick="approvePendingUser('${enc}')">✓ Aprovar Acesso</button>
-          <button type="button" class="danger-btn" onclick="rejectPendingUser('${enc}')">✕ Recusar</button>
+
+        <div class="sub-title" style="margin-top:4px">Liberar abas ao aprovar</div>
+        <div class="perm-grid" id="reqPerms-${safeKey}">
+          ${SYSTEM_TABS.map(t => {
+            const checked = defaultChecks.includes(t.key) ? 'checked' : '';
+            return `<label class="perm-check"><input type="checkbox" value="${t.key}" ${checked}> <span>${escHtml(t.label)}</span></label>`;
+          }).join('')}
+        </div>
+
+        <div class="card-actions" style="margin-top:12px">
+          <button type="button" class="copy-btn" onclick="approveAccountRequest('${safeKey}')">✓ Aprovar e liberar abas</button>
+          <button type="button" class="danger-btn" onclick="rejectAccountRequest('${safeKey}')">✕ Negar acesso</button>
         </div>
       </div>
     `;
   }).join('');
 }
 
-async function onEmployeeRoleChange(emailEncoded, newRole){
-  if(!canManageEmployees()) return alert('Sem permissão para alterar funcionários.');
-  const email = decodeURIComponent(emailEncoded);
+async function approveAccountRequest(encodedEmail){
+  if(!canManagePermissions()) return alert('Apenas o Dono ou quem tem permissão pode aprovar contas.');
+  const email = decodeURIComponent(encodedEmail);
   const acc = accountsCache.find(a => String(a.email||'').toLowerCase() === email.toLowerCase());
-  if(!acc || acc.role === 'owner') return;
+  if(!acc) return;
 
-  acc.role = newRole === 'full' ? 'full' : 'custom';
-  if(acc.role === 'full'){
-    acc.allowedTabs = [...ALL_TAB_KEYS];
-  }else if(!Array.isArray(acc.allowedTabs) || !acc.allowedTabs.length){
-    acc.allowedTabs = ['calc', 'stock', 'sales', 'deliveries'];
-  }
-  await saveAccountsToStorage();
-  enforceActiveSessionAccess();
-  renderEmployeesTab();
-  await appendAuditLog('Funcionários','update',`Alterou o nível de acesso de ${acc.displayName} para ${acc.role === 'full' ? 'Acesso Total' : 'Funcionário (Personalizado)'}.`, `ID da conta: ${acc.accountId}`);
-  toast('Nível de acesso atualizado!');
-}
+  const box = document.getElementById('reqPerms-' + encodeURIComponent(acc.email));
+  const selectedTabs = box
+    ? [...box.querySelectorAll('input[type="checkbox"]:checked')].map(i => i.value)
+    : ['calc'];
 
-async function onEmployeeTabToggle(emailEncoded, tabKey, checked){
-  if(!canManageEmployees()) return alert('Sem permissão para alterar abas de funcionários.');
-  const email = decodeURIComponent(emailEncoded);
-  const acc = accountsCache.find(a => String(a.email||'').toLowerCase() === email.toLowerCase());
-  if(!acc || acc.role === 'owner') return;
-
-  const set = new Set(Array.isArray(acc.allowedTabs) ? acc.allowedTabs : []);
-  if(checked) set.add(tabKey);
-  else set.delete(tabKey);
-
-  acc.allowedTabs = ALL_TAB_KEYS.filter(k => set.has(k));
-  const fullSet = acc.allowedTabs.length === ALL_TAB_KEYS.length;
-  acc.role = fullSet ? 'full' : 'custom';
+  acc.status = 'approved';
+  acc.role = 'custom';
+  acc.allowedTabs = selectedTabs.length ? selectedTabs : ['calc'];
+  acc.approvedAt = new Date(getAdjustedNowMs()).toISOString();
+  acc.approvedBy = getCurrentActor();
 
   await saveAccountsToStorage();
-  enforceActiveSessionAccess();
-  renderEmployeesTab();
-  const tabObj = SYSTEM_TABS.find(t => t.key === tabKey);
-  await appendAuditLog('Funcionários','update',`${checked ? 'Liberou' : 'Bloqueou'} a aba "${tabObj ? tabObj.label : tabKey}" para ${acc.displayName}.`, `ID da conta: ${acc.accountId}`);
-}
-
-let pendingDeleteEmployeeEmail = null;
-
-function requestRemoveEmployee(emailEncoded){
-  if(!canManageEmployees()) return alert('Sem permissão para excluir funcionários.');
-  const email = decodeURIComponent(emailEncoded);
-  const acc = accountsCache.find(a => String(a.email||'').toLowerCase() === email.toLowerCase());
-  if(!acc || acc.role === 'owner') return;
-  pendingDeleteEmployeeEmail = acc.email;
-  renderEmployeesTab();
-}
-
-function cancelRemoveEmployee(){
-  pendingDeleteEmployeeEmail = null;
-  renderEmployeesTab();
-}
-
-async function confirmRemoveEmployee(emailEncoded){
-  if(!canManageEmployees()) return alert('Sem permissão para excluir funcionários.');
-  const email = decodeURIComponent(emailEncoded);
-  const acc = accountsCache.find(a => String(a.email||'').toLowerCase() === email.toLowerCase());
-  if(!acc || acc.role === 'owner') return;
-  acc.status = 'removed';
-  acc.allowedTabs = [];
-  pendingDeleteEmployeeEmail = null;
-  await saveAccountsToStorage();
-  enforceActiveSessionAccess();
+  await appendAuditLog('Permissões','auth',`Aprovou a conta de ${toFirstAndLastName(acc.fullName)} (${acc.email}) com ${acc.allowedTabs.length} aba(s) liberada(s).`, `ID da conta: ${acc.accountId}`);
   renderPermissionsTab();
   renderEmployeesTab();
-  await appendAuditLog('Funcionários','delete',`Excluiu o funcionário ${acc.displayName} (${acc.email}) e bloqueou o acesso.`, `ID da conta: ${acc.accountId}`);
-  toast('Funcionário removido e bloqueado!');
+  toast('Conta aprovada e movida para Funcionários!');
 }
 
-/* ==================== RECORTE DE FOTO DE FUNCIONÁRIO & CATÁLOGO ==================== */
-let empCropState = {
-  targetEmail: '',
+async function rejectAccountRequest(encodedEmail){
+  if(!canManagePermissions()) return alert('Apenas o Dono ou quem tem permissão pode negar solicitações.');
+  const email = decodeURIComponent(encodedEmail);
+  const acc = accountsCache.find(a => String(a.email||'').toLowerCase() === email.toLowerCase());
+  if(!acc) return;
+  if(!confirm(`Negar a solicitação de acesso de "${acc.fullName}" (${acc.email})?`)) return;
+
+  acc.status = 'rejected';
+  acc.updatedAt = new Date(getAdjustedNowMs()).toISOString();
+  await saveAccountsToStorage();
+  await appendAuditLog('Permissões','delete',`Negou a solicitação de acesso de ${toFirstAndLastName(acc.fullName)} (${acc.email}).`, `ID da conta: ${acc.accountId}`);
+  renderPermissionsTab();
+  toast('Solicitação negada.');
+}
+
+const empConfirmState = {};
+const empCardExpandState = {};
+
+let cropState = {
+  active: false,
   mode: 'employee',
-  src: '',
-  imgNatW: 1,
-  imgNatH: 1,
-  zoom: 1,
-  minZoom: 1,
+  targetEmail: '',
+  rawSrc: '',
+  imgW: 0,
+  imgH: 0,
+  scale: 1,
+  minScale: 1,
   tx: 0,
   ty: 0,
   dragging: false,
-  lastX: 0,
-  lastY: 0,
-  pinchStartDist: 0,
-  pinchStartZoom: 1
+  startX: 0,
+  startY: 0,
+  startTx: 0,
+  startTy: 0
 };
 
-function triggerEmployeePhotoPicker(emailEncoded){
-  const email = decodeURIComponent(emailEncoded);
-  if(!canEditEmployeePhoto(email)) return alert('Sem permissão para alterar a foto deste perfil.');
-  const input = document.querySelector(`input[data-emp-photo-input="${encodeURIComponent(email)}"]`);
-  if(input){
-    input.value = '';
-    input.click();
+function toggleEmpCollapsible(cardKey, sectionName){
+  if(!empCardExpandState[cardKey]){
+    empCardExpandState[cardKey] = { info: false, perms: false };
+  }
+  empCardExpandState[cardKey][sectionName] = !empCardExpandState[cardKey][sectionName];
+  const bodyEl = document.getElementById(`empSec-${sectionName}-${cardKey}`);
+  const headEl = document.getElementById(`empHead-${sectionName}-${cardKey}`);
+  if(bodyEl) bodyEl.classList.toggle('hidden', !empCardExpandState[cardKey][sectionName]);
+  if(headEl) headEl.classList.toggle('open', !!empCardExpandState[cardKey][sectionName]);
+}
+
+function requestEmpActionConfirm(cardKey, actionType, payload){
+  empConfirmState[cardKey] = { actionType, payload: payload || null };
+  renderEmployeesTab();
+}
+
+function cancelEmpActionConfirm(cardKey){
+  delete empConfirmState[cardKey];
+  renderEmployeesTab();
+}
+
+async function executeEmpConfirmedAction(cardKey){
+  const st = empConfirmState[cardKey];
+  delete empConfirmState[cardKey];
+  if(!st) return;
+  if(st.actionType === 'save'){
+    await saveEmployeePermissions(st.payload);
+  }else if(st.actionType === 'remove'){
+    await removeEmployeeAccess(st.payload);
   }
 }
 
-function handleEmployeePhotoFile(emailEncoded, inputEl){
-  const email = decodeURIComponent(emailEncoded);
-  if(!canEditEmployeePhoto(email)) return alert('Sem permissão para alterar a foto deste perfil.');
-  const file = inputEl.files && inputEl.files[0];
-  if(!file) return;
-  const rd = new FileReader();
-  rd.onload = () => {
-    openCropModalWithSrc(rd.result, {
-      mode: 'employee',
-      targetEmail: email,
-      title: 'Ajustar Foto do Funcionário',
-      label: 'Arraste a foto e use o zoom para enquadrar no recorte.'
-    });
+function triggerEmployeePhotoUpload(encodedEmail){
+  const email = decodeURIComponent(encodedEmail);
+  if(!canEditEmployeePhoto(email)){
+    return alert('Você não tem permissão para alterar a foto deste funcionário.');
+  }
+  const acc = accountsCache.find(a => String(a.email||'').toLowerCase() === email.toLowerCase());
+  if(!acc) return;
+
+  const existingInput = document.getElementById('empPhotoFileInput');
+  if(existingInput) existingInput.remove();
+
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.id = 'empPhotoFileInput';
+  inp.accept = 'image/*';
+  inp.className = 'hidden';
+  inp.onchange = e => {
+    const file = e.target.files && e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      openCropModalWithSrc(reader.result, {
+        mode: 'employee',
+        targetEmail: acc.email,
+        title: 'Ajustar Foto do Funcionário',
+        label: `Funcionário: ${acc.fullName || acc.email} · Arraste e dê zoom.`
+      });
+    };
+    reader.readAsDataURL(file);
   };
-  rd.readAsDataURL(file);
+  document.body.appendChild(inp);
+  inp.click();
 }
 
-function openCropModalWithSrc(dataUrl, opts){
-  const acc = opts.targetEmail
-    ? accountsCache.find(a => String(a.email||'').toLowerCase() === String(opts.targetEmail||'').toLowerCase())
-    : null;
-  const img = new Image();
-  img.onload = () => {
-    const stageSize = 240;
-    const natW = img.naturalWidth || 1;
-    const natH = img.naturalHeight || 1;
-    const baseFit = Math.max(stageSize / natW, stageSize / natH);
-    const minZoom = 1;
-    empCropState = {
-      targetEmail: opts.targetEmail || '',
-      mode: opts.mode || 'employee',
-      src: dataUrl,
-      imgNatW: natW,
-      imgNatH: natH,
-      baseFit,
-      minZoom,
-      zoom: 1,
-      tx: 0,
-      ty: 0,
-      dragging: false,
-      lastX: 0,
-      lastY: 0,
-      pinchStartDist: 0,
-      pinchStartZoom: 1
-    };
-    const modalTitleEl = $('empCropModalTitle');
-    const modalLabelEl = $('empCropTargetLabel');
-    if(modalTitleEl) modalTitleEl.textContent = opts.title || 'Ajustar Foto';
-    if(modalLabelEl){
-      modalLabelEl.textContent = opts.label || (acc ? `Arraste e dê zoom na foto de ${acc.displayName}.` : 'Arraste a foto e use o zoom para enquadrar no recorte.');
+function openCropModalWithSrc(src, opts){
+  const opt = opts || {};
+  const mode = opt.mode || 'employee';
+  const stage = $('empCropStage');
+  const img = $('empCropImg');
+  if(!stage || !img || !src) return;
+
+  const isCatalog = mode === 'catalog';
+  if($('empCropModalTitle')) $('empCropModalTitle').textContent = opt.title || (isCatalog ? 'Ajustar Foto do Produto' : 'Ajustar Foto do Funcionário');
+  if($('empCropTargetLabel')) $('empCropTargetLabel').textContent = opt.label || 'Arraste a foto e use o zoom para enquadrar no recorte.';
+
+  if(isCatalog){
+    stage.style.width = '280px';
+    stage.style.height = '210px';
+    stage.style.borderRadius = '14px';
+  }else{
+    stage.style.width = '240px';
+    stage.style.height = '240px';
+    stage.style.borderRadius = '16px';
+  }
+
+  cropState = {
+    active: true,
+    mode,
+    targetEmail: opt.targetEmail || '',
+    rawSrc: src,
+    imgW: 0,
+    imgH: 0,
+    scale: 1,
+    minScale: 1,
+    tx: 0,
+    ty: 0,
+    dragging: false,
+    startX: 0,
+    startY: 0,
+    startTx: 0,
+    startTy: 0
+  };
+
+  const probe = new Image();
+  probe.onload = () => {
+    cropState.imgW = probe.naturalWidth || 240;
+    cropState.imgH = probe.naturalHeight || 240;
+    const stageW = stage.clientWidth || (isCatalog ? 280 : 240);
+    const stageH = stage.clientHeight || (isCatalog ? 210 : 240);
+    const fitScale = Math.max(stageW / cropState.imgW, stageH / cropState.imgH);
+    cropState.minScale = fitScale > 0 ? fitScale : 1;
+    cropState.scale = cropState.minScale;
+    cropState.tx = 0;
+    cropState.ty = 0;
+
+    const slider = $('empCropZoomRange');
+    if(slider){
+      slider.min = cropState.minScale.toFixed(3);
+      slider.max = (cropState.minScale * 3.5).toFixed(3);
+      slider.step = (cropState.minScale * 0.02).toFixed(4);
+      slider.value = cropState.scale.toFixed(3);
     }
-    const cropImg = $('empCropImg');
-    cropImg.src = dataUrl;
-    cropImg.style.width = (natW * baseFit) + 'px';
-    cropImg.style.height = (natH * baseFit) + 'px';
-    const range = $('empCropZoomRange');
-    range.min = String(minZoom);
-    range.max = '3.5';
-    range.value = '1';
-    updateEmpCropPreview();
+    if($('empCropZoomVal')) $('empCropZoomVal').textContent = '100%';
+
+    img.style.width = cropState.imgW + 'px';
+    img.style.height = cropState.imgH + 'px';
+    img.src = src;
+    applyEmpCropTransform();
     $('empCropModal').classList.remove('hidden');
   };
-  img.src = dataUrl;
+  probe.src = src;
 }
 
-function clampCropOffset(){
-  const stageSize = 240;
-  const dispW = empCropState.imgNatW * empCropState.baseFit * empCropState.zoom;
-  const dispH = empCropState.imgNatH * empCropState.baseFit * empCropState.zoom;
-  const maxX = Math.max(0, (dispW - stageSize) / 2);
-  const maxY = Math.max(0, (dispH - stageSize) / 2);
-  empCropState.tx = Math.max(-maxX, Math.min(maxX, empCropState.tx));
-  empCropState.ty = Math.max(-maxY, Math.min(maxY, empCropState.ty));
+function clampCropOffsets(){
+  const stage = $('empCropStage');
+  const stageW = stage ? (stage.clientWidth || 240) : 240;
+  const stageH = stage ? (stage.clientHeight || 240) : 240;
+  const dispW = cropState.imgW * cropState.scale;
+  const dispH = cropState.imgH * cropState.scale;
+  const maxX = Math.max(0, (dispW - stageW) / 2);
+  const maxY = Math.max(0, (dispH - stageH) / 2);
+  cropState.tx = Math.max(-maxX, Math.min(maxX, cropState.tx));
+  cropState.ty = Math.max(-maxY, Math.min(maxY, cropState.ty));
 }
 
-function updateEmpCropPreview(){
-  clampCropOffset();
-  const cropImg = $('empCropImg');
-  if(cropImg){
-    cropImg.style.transform = `translate(${empCropState.tx}px, ${empCropState.ty}px) scale(${empCropState.zoom})`;
-  }
-  const zoomLabel = $('empCropZoomVal');
-  if(zoomLabel){
-    zoomLabel.textContent = Math.round(empCropState.zoom * 100) + '%';
-  }
+function applyEmpCropTransform(){
+  clampCropOffsets();
+  const img = $('empCropImg');
+  if(!img) return;
+  img.style.transform = `translate(${cropState.tx}px, ${cropState.ty}px) scale(${cropState.scale})`;
 }
 
 function onEmpCropZoomChange(val){
-  const z = parseFloat(val) || 1;
-  empCropState.zoom = Math.max(empCropState.minZoom, Math.min(3.5, z));
-  updateEmpCropPreview();
+  const num = parseFloat(val);
+  if(!Number.isFinite(num)) return;
+  cropState.scale = Math.max(cropState.minScale, num);
+  const pct = Math.round((cropState.scale / (cropState.minScale || 1)) * 100);
+  if($('empCropZoomVal')) $('empCropZoomVal').textContent = pct + '%';
+  applyEmpCropTransform();
 }
 
 function closeEmpCropModal(){
-  empCropState.dragging = false;
-  empCropState.pinchStartDist = 0;
-  $('empCropModal').classList.add('hidden');
-}
-
-function bindCropStageInteractions(){
-  const stage = $('empCropStage');
-  if(!stage || stage._cropBound) return;
-  stage._cropBound = true;
-
-  stage.addEventListener('pointerdown', (e)=>{
-    empCropState.dragging = true;
-    empCropState.lastX = e.clientX;
-    empCropState.lastY = e.clientY;
-    try{ stage.setPointerCapture(e.pointerId); }catch{}
-  });
-
-  stage.addEventListener('pointermove', (e)=>{
-    if(!empCropState.dragging) return;
-    const dx = e.clientX - empCropState.lastX;
-    const dy = e.clientY - empCropState.lastY;
-    empCropState.lastX = e.clientX;
-    empCropState.lastY = e.clientY;
-    empCropState.tx += dx;
-    empCropState.ty += dy;
-    updateEmpCropPreview();
-  });
-
-  const endDrag = (e)=>{
-    empCropState.dragging = false;
-    try{ if(e && e.pointerId !== undefined) stage.releasePointerCapture(e.pointerId); }catch{}
-  };
-  stage.addEventListener('pointerup', endDrag);
-  stage.addEventListener('pointercancel', endDrag);
-
-  stage.addEventListener('touchstart', (e)=>{
-    if(e.touches && e.touches.length === 2){
-      empCropState.dragging = false;
-      const dx = e.touches[0].clientX - e.touches[1].clientX;
-      const dy = e.touches[0].clientY - e.touches[1].clientY;
-      empCropState.pinchStartDist = Math.hypot(dx, dy) || 1;
-      empCropState.pinchStartZoom = empCropState.zoom;
-    }
-  }, { passive: true });
-
-  stage.addEventListener('touchmove', (e)=>{
-    if(e.touches && e.touches.length === 2 && empCropState.pinchStartDist > 0){
-      e.preventDefault();
-      const dx = e.touches[0].clientX - e.touches[1].clientX;
-      const dy = e.touches[0].clientY - e.touches[1].clientY;
-      const dist = Math.hypot(dx, dy);
-      const nextZ = empCropState.pinchStartZoom * (dist / empCropState.pinchStartDist);
-      empCropState.zoom = Math.max(empCropState.minZoom, Math.min(3.5, nextZ));
-      const range = $('empCropZoomRange');
-      if(range) range.value = String(empCropState.zoom);
-      updateEmpCropPreview();
-    }
-  }, { passive: false });
-
-  stage.addEventListener('touchend', ()=>{
-    empCropState.pinchStartDist = 0;
-  });
-
-  stage.addEventListener('wheel', (e)=>{
-    e.preventDefault();
-    const delta = e.deltaY < 0 ? 0.15 : -0.15;
-    empCropState.zoom = Math.max(empCropState.minZoom, Math.min(3.5, empCropState.zoom + delta));
-    const range = $('empCropZoomRange');
-    if(range) range.value = String(empCropState.zoom);
-    updateEmpCropPreview();
-  }, { passive: false });
+  cropState.active = false;
+  cropState.dragging = false;
+  const modal = $('empCropModal');
+  if(modal) modal.classList.add('hidden');
 }
 
 async function confirmEmpCroppedPhoto(){
-  if(!empCropState.src) return;
-  clampCropOffset();
-  const isCatalog = empCropState.mode === 'catalog';
+  if(!cropState.active || !cropState.imgW || !cropState.imgH) return;
+  const isCatalog = cropState.mode === 'catalog';
+  const stage = $('empCropStage');
+  const stageW = stage ? (stage.clientWidth || (isCatalog ? 280 : 240)) : (isCatalog ? 280 : 240);
+  const stageH = stage ? (stage.clientHeight || (isCatalog ? 210 : 240)) : (isCatalog ? 210 : 240);
+
   const outW = isCatalog ? 600 : 320;
   const outH = isCatalog ? 450 : 320;
-  const stageSize = 240;
-
   const canvas = document.createElement('canvas');
   canvas.width = outW;
   canvas.height = outH;
@@ -5068,35 +5106,28 @@ async function confirmEmpCroppedPhoto(){
   ctx.fillStyle = '#141927';
   ctx.fillRect(0, 0, outW, outH);
 
-  const img = new Image();
-  img.onload = async () => {
-    const dispW = empCropState.imgNatW * empCropState.baseFit * empCropState.zoom;
-    const dispH = empCropState.imgNatH * empCropState.baseFit * empCropState.zoom;
-    const leftInStage = (stageSize - dispW) / 2 + empCropState.tx;
-    const topInStage = (stageSize - dispH) / 2 + empCropState.ty;
+  const probe = new Image();
+  probe.onload = async () => {
+    const ratioX = outW / stageW;
+    const ratioY = outH / stageH;
+    const dispW = cropState.imgW * cropState.scale;
+    const dispH = cropState.imgH * cropState.scale;
+    const drawX = ((stageW - dispW) / 2 + cropState.tx) * ratioX;
+    const drawY = ((stageH - dispH) / 2 + cropState.ty) * ratioY;
+    const drawW = dispW * ratioX;
+    const drawH = dispH * ratioY;
 
-    const scaleToOutX = outW / stageSize;
-    const scaleToOutY = outH / stageSize;
-
-    ctx.drawImage(
-      img,
-      leftInStage * scaleToOutX,
-      topInStage * scaleToOutY,
-      dispW * scaleToOutX,
-      dispH * scaleToOutY
-    );
-
-    const croppedDataUrl = canvas.toDataURL('image/jpeg', 0.86);
+    ctx.drawImage(probe, drawX, drawY, drawW, drawH);
+    const croppedDataUrl = canvas.toDataURL('image/jpeg', 0.84);
 
     if(isCatalog){
-      showPhoto(croppedDataUrl);
       closeEmpCropModal();
-      toast('Recorte da foto do produto aplicado!');
+      showPhoto(croppedDataUrl);
+      toast('Foto recortada e aplicada na prévia!');
       return;
     }
 
-    const email = empCropState.targetEmail;
-    const acc = accountsCache.find(a => String(a.email||'').toLowerCase() === String(email||'').toLowerCase());
+    const acc = accountsCache.find(a => String(a.email||'').toLowerCase() === String(cropState.targetEmail||'').toLowerCase());
     closeEmpCropModal();
     if(!acc) return;
 
@@ -5104,138 +5135,174 @@ async function confirmEmpCroppedPhoto(){
     acc.updatedAt = new Date(getAdjustedNowMs()).toISOString();
     await saveAccountsToStorage();
     enforceActiveSessionAccess();
+    await appendAuditLog('Funcionários','update',`Atualizou a foto de perfil de ${toFirstAndLastName(acc.fullName)} (${acc.email}).`, `ID da conta: ${acc.accountId}`);
     renderEmployeesTab();
     renderSessionAvatarUI();
-    await appendAuditLog('Funcionários','update',`Atualizou a foto de perfil de ${acc.displayName} (${acc.email}).`, `ID da conta: ${acc.accountId}`);
-    toast('Foto de ' + acc.displayName + ' atualizada!');
+    toast('Foto do funcionário atualizada!');
   };
-  img.src = empCropState.src;
+  probe.src = cropState.rawSrc;
 }
 
-function toggleEmployeeSection(sectionId, btnEl){
-  const el = $(sectionId);
-  if(!el) return;
-  const willOpen = el.classList.contains('hidden');
-  el.classList.toggle('hidden', !willOpen);
-  if(btnEl) btnEl.classList.toggle('open', willOpen);
-}
+(function bindCropStageEvents(){
+  const stage = document.getElementById('empCropStage');
+  if(!stage) return;
+
+  stage.addEventListener('pointerdown', (e) => {
+    if(!cropState.active) return;
+    cropState.dragging = true;
+    cropState.startX = e.clientX;
+    cropState.startY = e.clientY;
+    cropState.startTx = cropState.tx;
+    cropState.startTy = cropState.ty;
+    stage.setPointerCapture(e.pointerId);
+  });
+
+  stage.addEventListener('pointermove', (e) => {
+    if(!cropState.active || !cropState.dragging) return;
+    cropState.tx = cropState.startTx + (e.clientX - cropState.startX);
+    cropState.ty = cropState.startTy + (e.clientY - cropState.startY);
+    applyEmpCropTransform();
+  });
+
+  const endDrag = () => { cropState.dragging = false; };
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
+
+  stage.addEventListener('wheel', (e) => {
+    if(!cropState.active) return;
+    e.preventDefault();
+    const step = (e.deltaY < 0 ? 1 : -1) * (cropState.minScale * 0.12);
+    const next = Math.max(cropState.minScale, Math.min(cropState.minScale * 3.5, cropState.scale + step));
+    cropState.scale = next;
+    const slider = document.getElementById('empCropZoomRange');
+    if(slider) slider.value = next.toFixed(3);
+    const pct = Math.round((next / (cropState.minScale || 1)) * 100);
+    const zv = document.getElementById('empCropZoomVal');
+    if(zv) zv.textContent = pct + '%';
+    applyEmpCropTransform();
+  }, { passive: false });
+})();
 
 function renderEmployeesTab(){
-  const approved = accountsCache.filter(a => a.status === 'approved');
-  const staffOnly = approved.filter(a => a.role !== 'owner');
-  if($('bEmployees')) $('bEmployees').textContent = staffOnly.length;
+  const approvedList = accountsCache.filter(a => a.status === 'approved');
+  const nonOwnerApproved = approvedList.filter(a => a.role !== 'owner');
+  if($('bEmployees')) $('bEmployees').textContent = nonOwnerApproved.length;
 
   const listEl = $('employeesList');
   if(!listEl) return;
 
   const q = ($('empSearch')?.value || '').toLocaleLowerCase('pt-BR').trim();
-  const roleFilter = $('empRoleFilter')?.value || 'all';
+  const roleF = $('empRoleFilter')?.value || 'all';
 
-  const filtered = approved.filter(a => {
-    if(roleFilter !== 'all' && a.role !== roleFilter) return false;
-    const hay = [a.fullName || '', a.email || '', a.phone || '', a.accountId || '', a.role || ''].join(' ').toLocaleLowerCase('pt-BR');
+  const filtered = approvedList.filter(a => {
+    const r = a.role || 'custom';
+    if(roleF !== 'all' && r !== roleF) return false;
+    const roleLabel = r === 'owner' ? 'dono' : (r === 'full' ? 'acesso total' : 'funcionário');
+    const hay = [a.fullName||'', a.email||'', a.phone||'', a.accountId||'', roleLabel].join(' ').toLocaleLowerCase('pt-BR');
     return hay.includes(q);
   });
 
   if(!filtered.length){
-    listEl.innerHTML = '<div class="empty">Nenhum funcionário encontrado neste filtro.</div>';
+    listEl.innerHTML = '<div class="empty">Nenhum cadastro encontrado neste filtro.</div>';
     return;
   }
 
-  listEl.innerHTML = filtered.map(acc => {
-    const isOwner = acc.role === 'owner';
-    const isFull = acc.role === 'full';
-    const encEmail = encodeURIComponent(acc.email);
-    const allowedSet = new Set(isOwner || isFull ? ALL_TAB_KEYS : (Array.isArray(acc.allowedTabs) ? acc.allowedTabs : ['calc']));
-    const badgeHtml = isOwner
-      ? '<span class="pill accent">👑 Dono</span>'
-      : (isFull ? '<span class="pill good">⚡ Acesso Total</span>' : '<span class="pill cyan">👤 Funcionário</span>');
+  listEl.innerHTML = filtered.map((acc, idx) => {
+    const isOwner = acc.role === 'owner' || String(acc.email||'').toLowerCase() === OWNER_EMAIL_CANONICAL;
+    const isFull = !isOwner && acc.role === 'full';
+    const currentTabs = isOwner || isFull ? ALL_TAB_KEYS : (Array.isArray(acc.allowedTabs) ? acc.allowedTabs : ['calc']);
+    const safeKey = encodeURIComponent(acc.email);
+    const cardKey = 'emp_' + idx + '_' + String(acc.email || '').replace(/[^a-zA-Z0-9]/g, '_');
 
-    const canEditThisPhoto = canEditEmployeePhoto(acc.email);
-    const initials = getInitials(acc.displayName || acc.fullName);
-    const photoHtml = acc.photo
-      ? `<img src="${acc.photo}" alt="${escHtml(acc.displayName)}">`
-      : `<span>${escHtml(initials)}</span>`;
+    if(!empCardExpandState[cardKey]){
+      empCardExpandState[cardKey] = { info: false, perms: false };
+    }
+    const infoOpen = !!empCardExpandState[cardKey].info;
+    const permsOpen = !!empCardExpandState[cardKey].perms;
+    const pendingConfirm = empConfirmState[cardKey] || null;
+    const canEditPhoto = canEditEmployeePhoto(acc.email);
 
-    const isConfirmingDel = pendingDeleteEmployeeEmail && String(pendingDeleteEmployeeEmail).toLowerCase() === String(acc.email||'').toLowerCase();
-    const deleteActionHtml = isOwner
-      ? ''
-      : (isConfirmingDel
-          ? `<span class="emp-confirm-bar">
-               <span class="note" style="color:var(--bad-bright);font-weight:700">Confirmar exclusão?</span>
-               <button type="button" class="emp-cancel-x-btn" title="Cancelar" onclick="cancelRemoveEmployee()">✕</button>
-               <button type="button" class="emp-confirm-ok-btn" title="Confirmar" onclick="confirmRemoveEmployee('${encEmail}')">✓ Confirmar</button>
-             </span>`
-          : `<button type="button" class="danger-btn" style="padding:6px 11px;min-height:34px;font-size:12px" onclick="requestRemoveEmployee('${encEmail}')">Excluir Funcionário</button>`);
-
-    const detailsSecId = `empDetails-${encEmail.replace(/[^a-zA-Z0-9]/g,'_')}`;
-    const permsSecId   = `empPerms-${encEmail.replace(/[^a-zA-Z0-9]/g,'_')}`;
-
-    const checksHtml = SYSTEM_TABS.map(t => {
-      const checked = allowedSet.has(t.key) ? 'checked' : '';
-      const disabled = (isOwner || isFull) ? 'disabled' : '';
-      return `
-        <label class="perm-check">
-          <input type="checkbox" ${checked} ${disabled} onchange="onEmployeeTabToggle('${encEmail}', '${t.key}', this.checked)">
-          <span>${escHtml(t.label)}</span>
-        </label>
-      `;
-    }).join('');
+    const rolePill = isOwner
+      ? '<span class="pill accent">👑 Dono · Acesso Permanente</span>'
+      : (isFull
+          ? '<span class="pill good">★ Acesso Total</span>'
+          : '<span class="pill cyan">Funcionário · ' + currentTabs.length + ' aba(s)</span>');
 
     return `
       <div class="staff-card">
         <div class="staff-top-row">
           <div class="emp-photo-box">
-            <div class="emp-photo-frame" ${acc.photo ? `onclick="openImg('${acc.photo}')"` : (canEditThisPhoto ? `onclick="triggerEmployeePhotoPicker('${encEmail}')"` : '')}>
-              ${photoHtml}
+            <div class="emp-photo-frame" ${acc.photo ? `onclick="openImg('${acc.photo}')"` : (canEditPhoto ? `onclick="triggerEmployeePhotoUpload('${safeKey}')"` : '')}>
+              ${acc.photo ? `<img src="${acc.photo}" alt="${escHtml(acc.fullName || acc.email)}">` : `<span>${canEditPhoto ? 'Sem foto' : 'Sem foto'}</span>`}
             </div>
-            ${canEditThisPhoto ? `
-              <button type="button" class="secondary emp-photo-btn" onclick="triggerEmployeePhotoPicker('${encEmail}')">
-                ${acc.photo ? 'Alterar Foto' : '+ Adicionar Foto'}
-              </button>
-              <input type="file" accept="image/*" class="hidden" data-emp-photo-input="${encEmail}" onchange="handleEmployeePhotoFile('${encEmail}', this)">
-            ` : `<span class="note" style="font-size:11px;text-align:center">Foto do perfil</span>`}
+            ${canEditPhoto ? `<button type="button" class="secondary emp-photo-btn" onclick="triggerEmployeePhotoUpload('${safeKey}')">${acc.photo ? 'Alterar foto' : 'Adicionar foto'}</button>` : ''}
           </div>
 
-          <div style="min-width:0">
-            <div class="staff-header" style="margin-bottom:6px;padding-bottom:8px">
+          <div style="min-width:0;flex:1">
+            <div class="staff-header" style="border-bottom:0;padding-bottom:4px;margin-bottom:4px">
               <div>
-                <h3 class="staff-name">${escHtml(acc.fullName)} <span class="note">(${escHtml(toFirstAndLastName(acc.fullName))})</span></h3>
-                <div class="stack-line">E-mail: <strong>${escHtml(acc.email)}</strong> · ID: <strong>${escHtml(acc.accountId || '—')}</strong></div>
+                <div class="staff-name">${escHtml(acc.fullName || acc.email)}</div>
+                <div class="note">E-mail: <strong>${escHtml(acc.email)}</strong> · ID: <strong>${escHtml(acc.accountId || '—')}</strong></div>
               </div>
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                ${badgeHtml}
-                ${deleteActionHtml}
-              </div>
+              ${rolePill}
             </div>
 
-            <button type="button" class="emp-collapsible-head" onclick="toggleEmployeeSection('${detailsSecId}', this)">
-              <span>📋 Dados do funcionário</span>
+            <button type="button" class="emp-collapsible-head ${infoOpen ? 'open' : ''}" id="empHead-info-${cardKey}" onclick="toggleEmpCollapsible('${cardKey}','info')">
+              <span>Informações cadastrais</span>
               <span class="chev">⌄</span>
             </button>
-            <div id="${detailsSecId}" class="hidden" style="padding:8px 4px 2px">
-              <div class="stack-line">ID da conta: <strong>${escHtml(acc.accountId || '—')}</strong></div>
-              <div class="stack-line">E-mail: <strong>${escHtml(acc.email)}</strong></div>
-              <div class="stack-line">Contato: <strong>${escHtml(acc.phone || '—')}</strong></div>
-              <div class="stack-line">Nascimento: <strong>${escHtml(formatDateBR(acc.birthDate))}</strong></div>
+            <div id="empSec-info-${cardKey}" class="${infoOpen ? '' : 'hidden'}" style="padding:8px 4px 2px">
+              <div class="note">Contato: <strong>${escHtml(acc.phone || '—')}</strong> · Nascimento: <strong>${escHtml(formatDateBR(acc.birthDate))}</strong></div>
+              <div class="note">ID da conta: <strong>${escHtml(acc.accountId || '—')}</strong> · Autorizado em: <strong>${escHtml(formatManausDateTime(acc.approvedAt || acc.createdAt))}</strong></div>
             </div>
 
-            <button type="button" class="emp-collapsible-head" onclick="toggleEmployeeSection('${permsSecId}', this)">
-              <span>🔐 Nível de acesso e abas liberadas</span>
-              <span class="chev">⌄</span>
-            </button>
-            <div id="${permsSecId}" class="hidden" style="padding:10px 2px 2px">
-              ${!isOwner ? `
+            ${!isOwner ? `
+              <button type="button" class="emp-collapsible-head ${permsOpen ? 'open' : ''}" id="empHead-perms-${cardKey}" onclick="toggleEmpCollapsible('${cardKey}','perms')">
+                <span>Permissões e abas liberadas</span>
+                <span class="chev">⌄</span>
+              </button>
+              <div id="empSec-perms-${cardKey}" class="${permsOpen ? '' : 'hidden'}" style="padding-top:8px">
                 <div class="field" style="margin-bottom:8px">
                   <label>Nível de acesso</label>
-                  <select onchange="onEmployeeRoleChange('${encEmail}', this.value)">
-                    <option value="custom" ${acc.role==='custom'?'selected':''}>Funcionário (Abas personalizadas)</option>
-                    <option value="full" ${acc.role==='full'?'selected':''}>Acesso Total (Todas as abas)</option>
+                  <select id="empRoleSel-${safeKey}" onchange="onEmpRoleSelectChange('${safeKey}')">
+                    <option value="custom" ${!isFull ? 'selected' : ''}>Funcionário (abas selecionadas)</option>
+                    <option value="full" ${isFull ? 'selected' : ''}>Acesso Total (todas as abas + permissões/funcionários)</option>
                   </select>
                 </div>
-              ` : `<div class="note" style="margin-bottom:8px">O Dono possui acesso permanente e irrestrito a todas as abas do sistema.</div>`}
-              <div class="perm-grid">${checksHtml}</div>
-            </div>
+
+                <div class="perm-grid" id="empTabsGrid-${safeKey}">
+                  ${SYSTEM_TABS.map(t => {
+                    const checked = currentTabs.includes(t.key) ? 'checked' : '';
+                    const disabled = isFull ? 'disabled checked' : '';
+                    return `<label class="perm-check"><input type="checkbox" value="${t.key}" ${checked} ${disabled}> <span>${escHtml(t.label)}</span></label>`;
+                  }).join('')}
+                </div>
+
+                <div class="card-actions" style="margin-top:12px">
+                  ${pendingConfirm && pendingConfirm.actionType === 'save' ? `
+                    <div class="emp-confirm-bar">
+                      <span class="note" style="color:#fef08a;font-weight:700">Salvar permissões?</span>
+                      <button type="button" class="emp-cancel-x-btn" title="Cancelar" onclick="cancelEmpActionConfirm('${cardKey}')">✕</button>
+                      <button type="button" class="emp-confirm-ok-btn" onclick="executeEmpConfirmedAction('${cardKey}')">Confirmar</button>
+                    </div>
+                  ` : `
+                    <button type="button" class="copy-btn" onclick="requestEmpActionConfirm('${cardKey}','save','${safeKey}')">Salvar permissões</button>
+                  `}
+
+                  ${pendingConfirm && pendingConfirm.actionType === 'remove' ? `
+                    <div class="emp-confirm-bar">
+                      <span class="note" style="color:#fecdd3;font-weight:700">Remover acesso?</span>
+                      <button type="button" class="emp-cancel-x-btn" title="Cancelar" onclick="cancelEmpActionConfirm('${cardKey}')">✕</button>
+                      <button type="button" class="emp-confirm-ok-btn" onclick="executeEmpConfirmedAction('${cardKey}')">Confirmar</button>
+                    </div>
+                  ` : `
+                    <button type="button" class="danger-btn" onclick="requestEmpActionConfirm('${cardKey}','remove','${safeKey}')">Excluir funcionário</button>
+                  `}
+                </div>
+              </div>
+            ` : `
+              <div class="note" style="margin-top:8px">Conta principal do Dono protegida contra bloqueio, rebaixamento ou exclusão.</div>
+            `}
           </div>
         </div>
       </div>
@@ -5243,79 +5310,110 @@ function renderEmployeesTab(){
   }).join('');
 }
 
-async function refreshAll(){
-  if(!db) return;
-  catalog = await req('catalog','readonly',s=>s.getAll());
-  purchases = await req('purchases','readonly',s=>s.getAll());
-  sales = await req('sales','readonly',s=>s.getAll());
+function onEmpRoleSelectChange(encodedEmail){
+  const sel = document.getElementById('empRoleSel-' + encodedEmail);
+  const grid = document.getElementById('empTabsGrid-' + encodedEmail);
+  if(!sel || !grid) return;
+  const isFull = sel.value === 'full';
+  grid.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+    if(isFull){
+      cb.checked = true;
+      cb.disabled = true;
+    }else{
+      cb.disabled = false;
+    }
+  });
+}
 
-  if(fbDb && fbConnected){
-    for(const p of catalog){
-      if(!p.cloudId){
-        ensureRecordCloudId('catalog', p);
-        await req('catalog','readwrite',s=>s.put(p));
-        await pushRecordToFirebase('catalog', p);
-      }
-    }
-    for(const pur of purchases){
-      if(!pur.cloudId){
-        ensureRecordCloudId('purchases', pur);
-        await req('purchases','readwrite',s=>s.put(pur));
-        await pushRecordToFirebase('purchases', pur);
-      }
-    }
-    for(const sl of sales){
-      if(!sl.cloudId){
-        ensureRecordCloudId('sales', sl);
-        await req('sales','readwrite',s=>s.put(sl));
-        await pushRecordToFirebase('sales', sl);
-      }
-    }
+async function saveEmployeePermissions(encodedEmail){
+  if(!canManageEmployees()) return alert('Você não tem permissão para alterar funcionários.');
+  const email = decodeURIComponent(encodedEmail);
+  const acc = accountsCache.find(a => String(a.email||'').toLowerCase() === email.toLowerCase());
+  if(!acc || acc.role === 'owner') return;
+
+  const sel = document.getElementById('empRoleSel-' + encodeURIComponent(acc.email));
+  const grid = document.getElementById('empTabsGrid-' + encodeURIComponent(acc.email));
+  const newRole = sel && sel.value === 'full' ? 'full' : 'custom';
+  const checkedTabs = grid
+    ? [...grid.querySelectorAll('input[type="checkbox"]:checked')].map(cb => cb.value)
+    : ['calc'];
+
+  acc.role = newRole;
+  acc.allowedTabs = newRole === 'full' ? [...ALL_TAB_KEYS] : (checkedTabs.length ? checkedTabs : ['calc']);
+  acc.updatedAt = new Date(getAdjustedNowMs()).toISOString();
+
+  await saveAccountsToStorage();
+  enforceActiveSessionAccess();
+  await appendAuditLog('Funcionários','auth',`Atualizou permissões de ${toFirstAndLastName(acc.fullName)} (${acc.email}) para ${newRole === 'full' ? 'Acesso Total' : acc.allowedTabs.length + ' aba(s)'}.`, `ID da conta: ${acc.accountId}`);
+  renderEmployeesTab();
+  toast('Permissões do funcionário salvas!');
+}
+
+async function removeEmployeeAccess(encodedEmail){
+  if(!canManageEmployees()) return alert('Você não tem permissão para excluir funcionários.');
+  const email = decodeURIComponent(encodedEmail);
+  const acc = accountsCache.find(a => String(a.email||'').toLowerCase() === email.toLowerCase());
+  if(!acc) return;
+  if(acc.role === 'owner' || String(acc.email||'').toLowerCase() === OWNER_EMAIL_CANONICAL){
+    return alert('A conta do Dono não pode ser excluída.');
   }
 
+  acc.status = 'removed';
+  acc.allowedTabs = [];
+  acc.removedAt = new Date(getAdjustedNowMs()).toISOString();
+
+  await saveAccountsToStorage();
+  enforceActiveSessionAccess();
+  await appendAuditLog('Funcionários','delete',`Excluiu o funcionário ${toFirstAndLastName(acc.fullName)} (${acc.email}) e bloqueou o login.`, `ID da conta: ${acc.accountId}`);
+  renderEmployeesTab();
+  renderPermissionsTab();
+  toast('Funcionário excluído e acesso bloqueado!');
+}
+
+if($('permSearch')) $('permSearch').oninput = renderPermissionsTab;
+if($('empSearch')) $('empSearch').oninput = renderEmployeesTab;
+if($('empRoleFilter')) $('empRoleFilter').onchange = renderEmployeesTab;
+
+/* ==================== REFRESH GERAL ==================== */
+async function refreshAll(){
+  [catalog,purchases,sales]=await Promise.all([
+    req('catalog','readonly',s=>s.getAll()),
+    req('purchases','readonly',s=>s.getAll()),
+    req('sales','readonly',s=>s.getAll())
+  ]);
+  syncCategorySelectOptions();
   renderCatalog();
   renderPurchases();
   renderStock();
   renderSales();
-  renderSaleCart();
   renderDeliveries();
   renderDashboard();
   renderAuditLogs();
   renderPermissionsTab();
   renderEmployeesTab();
+  updateActorBadgeUI();
+  renderSessionAvatarUI();
 }
 
 (async function init(){
+  await openDB();
   loadLocalAuditLogs();
-  restoreSessionIfAny();
+  loadAccountsFromStorage();
   initPasswordEyeButtons();
   bindImageModalZoom();
-  bindCropStageInteractions();
-
-  const lastBk=localStorage.getItem('mayron_erp_backup');
-  if(lastBk) $('backupInfo').textContent='Último backup exportado em: '+lastBk;
-
+  syncPurchaseWarrantyUI();
   $('purOrderDate').value=todayStr();
   $('saleDate').value=todayStr();
+  const lastBk=localStorage.getItem('mayron_erp_backup');
+  if(lastBk) $('backupInfo').textContent='Último backup exportado em: '+lastBk;
   syncFulfillmentUI();
   calcPricing();
   calcPurchasePreview();
-
-  if($('auditSearch')) $('auditSearch').addEventListener('input', renderAuditLogs);
-  if($('auditActionFilter')) $('auditActionFilter').addEventListener('change', renderAuditLogs);
-  if($('permSearch')) $('permSearch').addEventListener('input', renderPermissionsTab);
-  if($('empSearch')) $('empSearch').addEventListener('input', renderEmployeesTab);
-  if($('empRoleFilter')) $('empRoleFilter').addEventListener('change', renderEmployeesTab);
-  if($('dashYearFilter')) $('dashYearFilter').addEventListener('change', renderDashboard);
-  if($('dashMonthFilter')) $('dashMonthFilter').addEventListener('change', renderDashboard);
-
-  try{
-    await openDB();
-    await refreshAll();
-  }catch(e){
-    console.warn('IndexedDB indisponível:', e);
-  }
-
+  await refreshAll();
+  onPurchaseProductChange();
+  onSaleSelectChange();
+  renderSaleCart();
+  restoreSessionIfAny();
   initFirebaseRealtimeSync();
 })();
 </script>
