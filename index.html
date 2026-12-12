@@ -743,7 +743,70 @@ button:active{transform:scale(.98)}
   .emp-photo-frame{width:76px;height:76px;flex-shrink:0}
   .emp-photo-btn{width:auto;flex:1}
 }
+.prod-picker{position:relative;width:100%}
+.prod-picker-btn{
+  width:100%;min-height:46px;padding:11px 38px 11px 13px;border-radius:12px;
+  border:1px solid #2e3852;background:#1a2133;color:var(--ink);
+  font:inherit;font-size:14px;font-weight:500;text-align:left;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  box-shadow:none;position:relative;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23cbd5e1' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 15px center;background-size:14px 14px;
+}
+.prod-picker-btn:hover,.prod-picker-btn:focus{
+  border-color:var(--accent-2);background-color:#1f273d;
+  box-shadow:0 0 0 3px var(--accent-glow);outline:none;
+}
+.prod-picker-btn:active{transform:none}
+.prod-picker-btn-text{
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;
+}
+.prod-picker-btn.is-disabled{
+  opacity:.65;cursor:not-allowed;
+}
+.prod-picker-popover{
+  position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:120;
+  background:#151b2b;border:1px solid #3a4668;border-radius:14px;
+  box-shadow:0 18px 42px rgba(0,0,0,.65);padding:10px;
+}
+.prod-picker-search-wrap{
+  position:relative;margin-bottom:8px;
+}
+.prod-picker-search{
+  width:100%;min-height:40px;padding:9px 34px 9px 12px;border-radius:10px;
+  border:1px solid #344061;background:#0f1421;color:var(--ink);font:inherit;font-size:13.5px;
+}
+.prod-picker-search:focus{
+  outline:none;border-color:var(--accent-2);box-shadow:0 0 0 3px var(--accent-glow);
+}
+.prod-picker-clear{
+  position:absolute;right:6px;top:50%;transform:translateY(-50%);
+  width:26px;height:26px;min-height:26px;padding:0;border-radius:7px;
+  background:rgba(148,163,184,.16);color:#e2e8f0;font-size:12px;font-weight:800;
+  box-shadow:none;display:inline-flex;align-items:center;justify-content:center;
+}
+.prod-picker-clear:hover{background:rgba(244,63,94,.28);color:#fff}
+.prod-picker-list{
+  max-height:260px;overflow-y:auto;display:grid;gap:4px;
+}
+.prod-picker-option{
+  width:100%;min-height:40px;padding:8px 11px;border-radius:10px;
+  background:transparent;color:#e2e8f0;font:inherit;font-size:13.5px;font-weight:500;
+  text-align:left;box-shadow:none;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  line-height:1.35;
+}
+.prod-picker-option:hover,.prod-picker-option.highlighted{
+  background:rgba(99,102,241,.24);color:#fff;
+}
+.prod-picker-option.selected{
+  background:rgba(99,102,241,.36);color:#fff;font-weight:700;
+}
+.prod-picker-option:active{transform:none}
+.prod-picker-empty{
+  padding:14px 10px;text-align:center;color:var(--muted);font-size:13px;
+}
 </style>
+  
 <meta name="application-name" content="Mayron Vendas">
 <meta name="apple-mobile-web-app-title" content="Mayron Vendas">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1131,7 +1194,8 @@ button:active{transform:scale(.98)}
       <div class="pur-prod-row">
         <div class="field">
           <label>Selecione o produto cadastrado</label>
-          <select id="purProduct"></select>
+          <select id="purProduct" class="hidden" aria-hidden="true"></select>
+          <div id="purProductPicker" class="prod-picker"></div>
         </div>
         <div class="field">
           <label>Garantia</label>
@@ -1294,7 +1358,8 @@ button:active{transform:scale(.98)}
         <div class="grid" style="align-items:end">
           <div class="field" style="margin:0">
             <label>Produto em estoque (SKU / Nome)</label>
-            <select id="saleItemSelect"></select>
+            <select id="saleItemSelect" class="hidden" aria-hidden="true"></select>
+            <div id="saleItemPicker" class="prod-picker"></div>
           </div>
           <div class="grid" style="gap:8px">
             <div class="field" style="margin:0">
@@ -1578,7 +1643,8 @@ button:active{transform:scale(.98)}
       <div class="field">
         <label>Adicionar produto ao kit</label>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <select id="kitProductSelect" style="flex:1;min-width:220px"></select>
+          <select id="kitProductSelect" class="hidden" aria-hidden="true"></select>
+          <div id="kitProductPicker" class="prod-picker" style="flex:1;min-width:220px"></div>
           <button type="button" class="secondary" id="kitAddItemBtn" onclick="addKitProductItem()">+ Adicionar</button>
           <button type="button" class="danger-btn" id="kitClearBtn" onclick="clearKitSimulation()">Limpar</button>
         </div>
@@ -6053,6 +6119,205 @@ function applyKitPresetPrice(tier, numVal){
   calcKitSimulation();
 }
 
+/* ==================== BUSCA DENTRO DE DROPDOWNS DE PRODUTOS ==================== */
+const PRODUCT_PICKERS = {
+  purProduct: {
+    containerId: 'purProductPicker',
+    placeholderSearch: 'Pesquisar produto cadastrado por nome, SKU ou cor...',
+    emptySelectText: 'Nenhum produto disponível para compra',
+    noMatchText: 'Nenhum produto encontrado com esse termo.',
+    onSelect: () => onPurchaseProductChange()
+  },
+  saleItemSelect: {
+    containerId: 'saleItemPicker',
+    placeholderSearch: 'Pesquisar produto em estoque por nome, SKU ou cor...',
+    emptySelectText: 'Nenhum item disponível em estoque',
+    noMatchText: 'Nenhum item em estoque encontrado com esse termo.',
+    onSelect: () => onSaleSelectChange()
+  },
+  kitProductSelect: {
+    containerId: 'kitProductPicker',
+    placeholderSearch: 'Pesquisar produto disponível para kit por nome, SKU ou cor...',
+    emptySelectText: 'Nenhum produto disponível para kit',
+    noMatchText: 'Nenhum produto encontrado para o kit com esse termo.',
+    onSelect: () => {}
+  }
+};
+
+const pickerOpenState = {};
+const pickerQueryState = {};
+
+function normalizeSearchText(str){
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('pt-BR')
+    .trim();
+}
+
+function getPickerOptionsFromSelect(selectEl){
+  if(!selectEl) return [];
+  return [...selectEl.options]
+    .filter(opt => String(opt.value || '').trim() !== '')
+    .map(opt => ({
+      value: String(opt.value),
+      label: String(opt.textContent || '').trim()
+    }));
+}
+
+function closeAllProductPickers(exceptSelectId){
+  Object.keys(PRODUCT_PICKERS).forEach(selId => {
+    if(exceptSelectId && selId === exceptSelectId) return;
+    pickerOpenState[selId] = false;
+    pickerQueryState[selId] = '';
+    const cfg = PRODUCT_PICKERS[selId];
+    const cont = $(cfg.containerId);
+    const pop = cont ? cont.querySelector('.prod-picker-popover') : null;
+    if(pop) pop.classList.add('hidden');
+  });
+}
+
+function toggleProductPicker(selectId, ev){
+  if(ev){
+    ev.preventDefault();
+    ev.stopPropagation();
+  }
+  const sel = $(selectId);
+  const cfg = PRODUCT_PICKERS[selectId];
+  if(!sel || !cfg) return;
+  const opts = getPickerOptionsFromSelect(sel);
+  if(!opts.length) return;
+
+  const willOpen = !pickerOpenState[selectId];
+  closeAllProductPickers(willOpen ? selectId : null);
+  pickerOpenState[selectId] = willOpen;
+  if(willOpen){
+    pickerQueryState[selectId] = '';
+  }
+  renderProductPicker(selectId, willOpen);
+}
+
+function selectProductPickerOption(selectId, valueStr, ev){
+  if(ev){
+    ev.preventDefault();
+    ev.stopPropagation();
+  }
+  const sel = $(selectId);
+  const cfg = PRODUCT_PICKERS[selectId];
+  if(!sel || !cfg) return;
+  sel.value = String(valueStr);
+  pickerOpenState[selectId] = false;
+  pickerQueryState[selectId] = '';
+  renderProductPicker(selectId, false);
+  sel.dispatchEvent(new Event('change'));
+  if(typeof cfg.onSelect === 'function') cfg.onSelect();
+}
+
+function onProductPickerSearchInput(selectId, val){
+  pickerQueryState[selectId] = String(val || '');
+  renderProductPicker(selectId, true, true);
+}
+
+function clearProductPickerSearch(selectId, ev){
+  if(ev){
+    ev.preventDefault();
+    ev.stopPropagation();
+  }
+  pickerQueryState[selectId] = '';
+  renderProductPicker(selectId, true, true);
+}
+
+function renderProductPicker(selectId, focusSearchInput, preserveSelectionScroll){
+  const sel = $(selectId);
+  const cfg = PRODUCT_PICKERS[selectId];
+  if(!sel || !cfg) return;
+  const cont = $(cfg.containerId);
+  if(!cont) return;
+
+  const allOpts = getPickerOptionsFromSelect(sel);
+  const currentVal = String(sel.value || '');
+  const selectedOpt = allOpts.find(o => o.value === currentVal) || allOpts[0] || null;
+  const isOpen = !!pickerOpenState[selectId] && allOpts.length > 0;
+  const rawQuery = String(pickerQueryState[selectId] || '');
+  const normQuery = normalizeSearchText(rawQuery);
+  const tokens = normQuery ? normQuery.split(/\s+/).filter(Boolean) : [];
+
+  const filteredOpts = tokens.length
+    ? allOpts.filter(o => {
+        const hay = normalizeSearchText(o.label);
+        return tokens.every(tk => hay.includes(tk));
+      })
+    : allOpts;
+
+  const buttonText = selectedOpt ? selectedOpt.label : cfg.emptySelectText;
+  const disabledClass = allOpts.length ? '' : ' is-disabled';
+
+  cont.innerHTML = `
+    <button type="button" class="prod-picker-btn${disabledClass}" aria-expanded="${isOpen ? 'true' : 'false'}" onclick="toggleProductPicker('${selectId}', event)">
+      <span class="prod-picker-btn-text">${escHtml(buttonText)}</span>
+    </button>
+    <div class="prod-picker-popover${isOpen ? '' : ' hidden'}" onclick="event.stopPropagation()">
+      <div class="prod-picker-search-wrap">
+        <input type="text" class="prod-picker-search" placeholder="${escHtml(cfg.placeholderSearch)}" value="${escHtml(rawQuery)}" oninput="onProductPickerSearchInput('${selectId}', this.value)" onkeydown="onProductPickerSearchKeyDown(event, '${selectId}')">
+        ${rawQuery ? `<button type="button" class="prod-picker-clear" title="Limpar pesquisa" onclick="clearProductPickerSearch('${selectId}', event)">✕</button>` : ''}
+      </div>
+      <div class="prod-picker-list">
+        ${filteredOpts.length
+          ? filteredOpts.map(o => {
+              const isSel = o.value === currentVal;
+              return `<button type="button" class="prod-picker-option${isSel ? ' selected' : ''}" onclick="selectProductPickerOption('${selectId}', '${escHtml(o.value)}', event)"><span>${escHtml(o.label)}</span></button>`;
+            }).join('')
+          : `<div class="prod-picker-empty">${escHtml(cfg.noMatchText)}</div>`
+        }
+      </div>
+    </div>
+  `;
+
+  if(isOpen && focusSearchInput){
+    const inp = cont.querySelector('.prod-picker-search');
+    if(inp){
+      inp.focus();
+      const len = inp.value.length;
+      try{ inp.setSelectionRange(len, len); }catch(e){}
+    }
+  }
+  if(isOpen && !preserveSelectionScroll){
+    const activeRow = cont.querySelector('.prod-picker-option.selected');
+    if(activeRow && typeof activeRow.scrollIntoView === 'function'){
+      activeRow.scrollIntoView({ block: 'nearest' });
+    }
+  }
+}
+
+function onProductPickerSearchKeyDown(ev, selectId){
+  if(ev.key === 'Escape'){
+    ev.preventDefault();
+    ev.stopPropagation();
+    closeAllProductPickers(null);
+  }else if(ev.key === 'Enter'){
+    const cfg = PRODUCT_PICKERS[selectId];
+    const cont = cfg ? $(cfg.containerId) : null;
+    const firstOpt = cont ? cont.querySelector('.prod-picker-option') : null;
+    if(firstOpt){
+      ev.preventDefault();
+      firstOpt.click();
+    }
+  }
+}
+
+function syncAllProductPickers(){
+  Object.keys(PRODUCT_PICKERS).forEach(selId => {
+    renderProductPicker(selId, false, true);
+  });
+}
+
+document.addEventListener('click', (e) => {
+  const insidePicker = e.target && e.target.closest && e.target.closest('.prod-picker');
+  if(!insidePicker){
+    closeAllProductPickers(null);
+  }
+});
+
 /* ==================== REFRESH GERAL ==================== */
 async function refreshAll(){
   [catalog,purchases,sales]=await Promise.all([
@@ -6063,14 +6328,17 @@ async function refreshAll(){
   syncCategorySelectOptions();
   renderCatalog();
   renderPurchases();
+  syncAllProductPickers();
   renderStock();
   renderSales();
+  syncAllProductPickers();
   renderDeliveries();
   renderDashboard();
   renderAuditLogs();
   renderPermissionsTab();
   renderEmployeesTab();
   renderKitProductOptions();
+  renderProductPicker('kitProductSelect', false, true);
   renderKitItemsList();
   calcKitSimulation();
   updateActorBadgeUI();
