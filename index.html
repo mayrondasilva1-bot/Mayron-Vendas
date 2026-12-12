@@ -4135,6 +4135,14 @@ function getCurrentActor(){
   return getCurrentOperatorSessionInfo().actor;
 }
 
+function getAuditChangeTypeLabel(actionType){
+  if(actionType === 'create') return 'Adicionou / Criou';
+  if(actionType === 'delete') return 'Excluiu / Cancelou';
+  if(actionType === 'deliver') return 'Concluiu entrega';
+  if(actionType === 'auth') return 'Acesso / Permissão';
+  return 'Modificou / Alterou';
+}
+
 function buildCentralizedAuditDescription(category, actionType, description, details){
   if(typeof description === 'object' && description !== null){
     const p = description;
@@ -4142,21 +4150,31 @@ function buildCentralizedAuditDescription(category, actionType, description, det
     const opTag = op.accountId ? `Operador: ${op.actor} (ID: ${op.accountId})` : `Operador: ${op.actor}`;
     const entity = p.entity || category || 'Sistema';
     const action = p.action || actionType || 'alterou';
-    const parts = [];
+    const changeKind = getAuditChangeTypeLabel(actionType);
+    const detailLines = [];
+
     if(p.summary){
-      parts.push(String(p.summary).trim());
+      detailLines.push(`Tipo de alteração: ${changeKind}`);
+      detailLines.push(String(p.summary).trim());
     }else{
-      const targetStr = p.target ? ` "${p.target}"` : '';
-      const skuStr = p.sku ? ` [SKU: ${p.sku}]` : '';
-      const qtyStr = (p.qty !== undefined && p.qty !== null && p.qty !== '') ? ` · Qtd: ${p.qty}` : '';
-      const valStr = p.values ? ` · ${p.values}` : '';
-      const clientStr = p.client ? ` · Cliente/Destinatário: ${p.client}` : '';
-      const permStr = p.permission ? ` · Permissão: ${p.permission}` : '';
-      const empStr = p.employee ? ` · Funcionário: ${p.employee}` : '';
-      parts.push(`${entity}: ${action}${targetStr}${skuStr}${qtyStr}${valStr}${clientStr}${permStr}${empStr}.`);
+      detailLines.push(`Tipo de alteração: ${changeKind}`);
+      detailLines.push(`Módulo / Ação: ${entity} — ${action}`);
+      if(p.target) detailLines.push(`Item / Registro: ${p.target}`);
+      if(p.sku) detailLines.push(`SKU: ${p.sku}`);
+      if(p.qty !== undefined && p.qty !== null && p.qty !== '') detailLines.push(`Quantidade: ${p.qty}`);
+      if(p.client) detailLines.push(`Cliente / Destinatário: ${p.client}`);
+      if(p.employee) detailLines.push(`Funcionário: ${p.employee}`);
+      if(p.permission) detailLines.push(`Permissão: ${p.permission}`);
+      if(p.values){
+        String(p.values).split('·').map(s=>s.trim()).filter(Boolean).forEach(seg=>{
+          detailLines.push(seg);
+        });
+      }
     }
+
     if(Array.isArray(p.items) && p.items.length){
-      const lines = p.items.map((it, idx) => {
+      detailLines.push('Itens:');
+      p.items.forEach((it, idx) => {
         const iName = it.name || 'Item';
         const iColor = it.color ? ` (${it.color})` : '';
         const iSku = it.sku ? ` [SKU: ${it.sku}]` : '';
@@ -4164,14 +4182,19 @@ function buildCentralizedAuditDescription(category, actionType, description, det
         const iUnit = (it.unitPrice !== undefined) ? ` · Unit.: ${fmt(it.unitPrice)}` : '';
         const iCost = (it.unitCost !== undefined) ? ` · Custo: ${fmt(it.unitCost)}` : '';
         const iTotal = (it.total !== undefined) ? ` · Total: ${fmt(it.total)}` : ((it.qty !== undefined && it.unitPrice !== undefined) ? ` · Total: ${fmt((Number(it.qty)||0)*(Number(it.unitPrice)||0))}` : '');
-        return `${idx+1}. ${iName}${iColor}${iSku}${iQty}${iUnit}${iCost}${iTotal}`;
+        detailLines.push(`${idx+1}. ${iName}${iColor}${iSku}${iQty}${iUnit}${iCost}${iTotal}`);
       });
-      parts.push('Itens:\n' + lines.join('\n'));
     }
+
     if(p.extraLines && Array.isArray(p.extraLines) && p.extraLines.length){
-      parts.push(p.extraLines.filter(Boolean).join('\n'));
+      p.extraLines.filter(Boolean).forEach(ex => {
+        String(ex).split('·').map(s=>s.trim()).filter(Boolean).forEach(part=>{
+          detailLines.push(part);
+        });
+      });
     }
-    const baseText = parts.filter(Boolean).join('\n');
+
+    const baseText = detailLines.filter(Boolean).join('\n');
     const detailText = p.details ? `${opTag} · ${p.details}` : opTag;
     return { text: baseText, details: detailText };
   }
@@ -4317,12 +4340,28 @@ function renderAuditLogs(){
     return;
   }
 
-  listEl.innerHTML = ordered.map((item, idx) => {
+listEl.innerHTML = ordered.map((item, idx) => {
     const seqNum = ordered.length - idx;
-    const fullText = String(item.description || '');
-    const lines = fullText.split('\n').map(l => l.trim()).filter(Boolean);
-    const summaryLine = lines[0] || fullText;
-    const hasMore = fullText.length > 90 || lines.length > 1;
+    const rawFull = String(item.description || '');
+    const rawLines = rawFull.split('\n').map(l => l.trim()).filter(Boolean);
+    const kindLabel = getAuditChangeTypeLabel(item.actionType);
+    const itemLine = rawLines.find(l => l.startsWith('Item / Registro:')) || rawLines.find(l => l.startsWith('Módulo / Ação:')) || '';
+    const shortTarget = itemLine ? itemLine.replace(/^(Item \/ Registro:|Módulo \/ Ação:)\s*/i, '').slice(0, 68) : '';
+    const summaryLine = shortTarget
+      ? `${kindLabel} em ${item.category || 'Sistema'}: ${shortTarget}`
+      : (rawLines[0] || rawFull).slice(0, 82);
+
+    const expandedLines = [];
+    rawLines.forEach(l => {
+      if(/^(Módulo \/ Ação:|Tipo de alteração:|Itens:)/i.test(l) && rawLines.length > 1) return;
+      if(l.includes(' · ') && !l.startsWith('1.') && !l.startsWith('2.')){
+        l.split(' · ').map(s=>s.trim()).filter(Boolean).forEach(part => expandedLines.push(part));
+      }else{
+        expandedLines.push(l);
+      }
+    });
+    const fullText = expandedLines.length ? expandedLines.join('\n') : rawFull;
+    const hasMore = fullText.length > 0 && (expandedLines.length > 1 || rawFull.length > 75);
     const safeDomId = String(item.id || idx).replace(/[^a-zA-Z0-9_-]/g, '_');
     const idTag = item.actorId ? ` · ID: ${item.actorId}` : '';
     return `
@@ -5243,13 +5282,14 @@ function openCropModalWithSrc(src, opts){
 
     const slider = $('empCropZoomRange');
     if(slider){
-      slider.min = cropState.minScale.toFixed(3);
-      slider.max = (cropState.minScale * 3.5).toFixed(3);
-      slider.step = (cropState.minScale * 0.02).toFixed(4);
-      slider.value = cropState.scale.toFixed(3);
+      slider.min = cropState.minScale.toFixed(4);
+      slider.max = (cropState.minScale * 3.5).toFixed(4);
+      slider.step = Math.max(0.0005, cropState.minScale * 0.02).toFixed(4);
+      slider.value = cropState.scale.toFixed(4);
     }
     if($('empCropZoomVal')) $('empCropZoomVal').textContent = '100%';
 
+    img.style.transformOrigin = 'center center';
     img.style.width = cropState.imgW + 'px';
     img.style.height = cropState.imgH + 'px';
     img.src = src;
