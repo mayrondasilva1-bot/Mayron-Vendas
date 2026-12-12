@@ -4154,15 +4154,15 @@ function buildCentralizedAuditDescription(category, actionType, description, det
     const detailLines = [];
 
     if(p.summary){
-      detailLines.push(`Tipo de alteração: ${changeKind}`);
+      detailLines.push(`Tipo: ${changeKind}`);
       detailLines.push(String(p.summary).trim());
     }else{
-      detailLines.push(`Tipo de alteração: ${changeKind}`);
-      detailLines.push(`Módulo / Ação: ${entity} — ${action}`);
-      if(p.target) detailLines.push(`Item / Registro: ${p.target}`);
+      detailLines.push(`Tipo: ${changeKind}`);
+      detailLines.push(`Ação: ${entity} — ${action}`);
+      if(p.target) detailLines.push(`Item: ${p.target}`);
       if(p.sku) detailLines.push(`SKU: ${p.sku}`);
-      if(p.qty !== undefined && p.qty !== null && p.qty !== '') detailLines.push(`Quantidade: ${p.qty}`);
-      if(p.client) detailLines.push(`Cliente / Destinatário: ${p.client}`);
+      if(p.qty !== undefined && p.qty !== null && p.qty !== '') detailLines.push(`Qtd: ${p.qty}`);
+      if(p.client) detailLines.push(`Cliente: ${p.client}`);
       if(p.employee) detailLines.push(`Funcionário: ${p.employee}`);
       if(p.permission) detailLines.push(`Permissão: ${p.permission}`);
       if(p.values){
@@ -4177,8 +4177,8 @@ function buildCentralizedAuditDescription(category, actionType, description, det
       p.items.forEach((it, idx) => {
         const iName = it.name || 'Item';
         const iColor = it.color ? ` (${it.color})` : '';
-        const iSku = it.sku ? ` [SKU: ${it.sku}]` : '';
-        const iQty = (it.qty !== undefined) ? ` · Qtd: ${it.qty}` : '';
+        const iSku = it.sku ? ` [${it.sku}]` : '';
+        const iQty = (it.qty !== undefined) ? ` · ${it.qty} un.` : '';
         const iUnit = (it.unitPrice !== undefined) ? ` · Unit.: ${fmt(it.unitPrice)}` : '';
         const iCost = (it.unitCost !== undefined) ? ` · Custo: ${fmt(it.unitCost)}` : '';
         const iTotal = (it.total !== undefined) ? ` · Total: ${fmt(it.total)}` : ((it.qty !== undefined && it.unitPrice !== undefined) ? ` · Total: ${fmt((Number(it.qty)||0)*(Number(it.unitPrice)||0))}` : '');
@@ -4345,15 +4345,15 @@ listEl.innerHTML = ordered.map((item, idx) => {
     const rawFull = String(item.description || '');
     const rawLines = rawFull.split('\n').map(l => l.trim()).filter(Boolean);
     const kindLabel = getAuditChangeTypeLabel(item.actionType);
-    const itemLine = rawLines.find(l => l.startsWith('Item / Registro:')) || rawLines.find(l => l.startsWith('Módulo / Ação:')) || '';
-    const shortTarget = itemLine ? itemLine.replace(/^(Item \/ Registro:|Módulo \/ Ação:)\s*/i, '').slice(0, 68) : '';
+    const itemLine = rawLines.find(l => l.startsWith('Item:') || l.startsWith('Item / Registro:')) || rawLines.find(l => l.startsWith('Ação:') || l.startsWith('Módulo / Ação:')) || '';
+    const shortTarget = itemLine ? itemLine.replace(/^(Item:|Item \/ Registro:|Ação:|Módulo \/ Ação:)\s*/i, '').slice(0, 68) : '';
     const summaryLine = shortTarget
-      ? `${kindLabel} em ${item.category || 'Sistema'}: ${shortTarget}`
+      ? `${kindLabel} · ${item.category || 'Sistema'}: ${shortTarget}`
       : (rawLines[0] || rawFull).slice(0, 82);
 
     const expandedLines = [];
     rawLines.forEach(l => {
-      if(/^(Módulo \/ Ação:|Tipo de alteração:|Itens:)/i.test(l) && rawLines.length > 1) return;
+      if(/^(Ação:|Módulo \/ Ação:|Tipo:|Tipo de alteração:|Itens:)/i.test(l) && rawLines.length > 1) return;
       if(l.includes(' · ') && !l.startsWith('1.') && !l.startsWith('2.')){
         l.split(' · ').map(s=>s.trim()).filter(Boolean).forEach(part => expandedLines.push(part));
       }else{
@@ -5303,27 +5303,42 @@ function clampCropOffsets(){
   const stage = $('empCropStage');
   const stageW = stage ? (stage.clientWidth || 240) : 240;
   const stageH = stage ? (stage.clientHeight || 240) : 240;
-  const dispW = cropState.imgW * cropState.scale;
-  const dispH = cropState.imgH * cropState.scale;
+  const scale = Number(cropState.scale) || 1;
+  const dispW = (Number(cropState.imgW) || stageW) * scale;
+  const dispH = (Number(cropState.imgH) || stageH) * scale;
   const maxX = Math.max(0, (dispW - stageW) / 2);
   const maxY = Math.max(0, (dispH - stageH) / 2);
-  cropState.tx = Math.max(-maxX, Math.min(maxX, cropState.tx));
-  cropState.ty = Math.max(-maxY, Math.min(maxY, cropState.ty));
+  cropState.tx = Math.max(-maxX, Math.min(maxX, Number(cropState.tx) || 0));
+  cropState.ty = Math.max(-maxY, Math.min(maxY, Number(cropState.ty) || 0));
 }
 
 function applyEmpCropTransform(){
-  clampCropOffsets();
   const img = $('empCropImg');
-  if(!img) return;
-  img.style.transform = `translate(${cropState.tx}px, ${cropState.ty}px) scale(${cropState.scale})`;
+  if(!img || !cropState) return;
+  const minS = Number(cropState.minScale) || 1;
+  const maxS = minS * 3.5;
+  cropState.scale = Math.min(maxS, Math.max(minS, Number(cropState.scale) || minS));
+  clampCropOffsets();
+
+  img.style.position = 'absolute';
+  img.style.left = '50%';
+  img.style.top = '50%';
+  img.style.maxWidth = 'none';
+  img.style.maxHeight = 'none';
+  img.style.margin = '0';
+  img.style.transformOrigin = 'center center';
+  img.style.transform = `translate(-50%, -50%) translate(${cropState.tx}px, ${cropState.ty}px) scale(${cropState.scale})`;
+
+  const zoomPct = Math.round((cropState.scale / minS) * 100);
+  if($('empCropZoomVal')) $('empCropZoomVal').textContent = `${zoomPct}%`;
 }
 
 function onEmpCropZoomChange(val){
   const num = parseFloat(val);
   if(!Number.isFinite(num)) return;
-  cropState.scale = Math.max(cropState.minScale, num);
-  const pct = Math.round((cropState.scale / (cropState.minScale || 1)) * 100);
-  if($('empCropZoomVal')) $('empCropZoomVal').textContent = pct + '%';
+  const minS = Number(cropState.minScale) || 1;
+  const maxS = minS * 3.5;
+  cropState.scale = Math.min(maxS, Math.max(minS, num));
   applyEmpCropTransform();
 }
 
@@ -5335,7 +5350,7 @@ function closeEmpCropModal(){
 }
 
 async function confirmEmpCroppedPhoto(){
-  if(!cropState.active || !cropState.imgW || !cropState.imgH) return;
+  if(!cropState.active || !cropState.rawSrc) return;
   const isCatalog = cropState.mode === 'catalog';
   const stage = $('empCropStage');
   const stageW = stage ? (stage.clientWidth || (isCatalog ? 280 : 240)) : (isCatalog ? 280 : 240);
@@ -5343,26 +5358,38 @@ async function confirmEmpCroppedPhoto(){
 
   const outW = isCatalog ? 600 : 320;
   const outH = isCatalog ? 450 : 320;
-  const canvas = document.createElement('canvas');
-  canvas.width = outW;
-  canvas.height = outH;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#141927';
-  ctx.fillRect(0, 0, outW, outH);
 
   const probe = new Image();
   probe.onload = async () => {
-    const ratioX = outW / stageW;
-    const ratioY = outH / stageH;
-    const dispW = cropState.imgW * cropState.scale;
-    const dispH = cropState.imgH * cropState.scale;
-    const drawX = ((stageW - dispW) / 2 + cropState.tx) * ratioX;
-    const drawY = ((stageH - dispH) / 2 + cropState.ty) * ratioY;
-    const drawW = dispW * ratioX;
-    const drawH = dispH * ratioY;
+    const imgW = probe.naturalWidth || cropState.imgW || stageW;
+    const imgH = probe.naturalHeight || cropState.imgH || stageH;
+    cropState.imgW = imgW;
+    cropState.imgH = imgH;
 
-    ctx.drawImage(probe, drawX, drawY, drawW, drawH);
-    const croppedDataUrl = canvas.toDataURL('image/jpeg', 0.84);
+    const minS = Math.max(stageW / imgW, stageH / imgH) || 1;
+    cropState.minScale = minS;
+    const scale = Math.min(minS * 3.5, Math.max(minS, Number(cropState.scale) || minS));
+    cropState.scale = scale;
+
+    clampCropOffsets();
+
+    const tx = Number(cropState.tx) || 0;
+    const ty = Number(cropState.ty) || 0;
+
+    const centerX = (imgW / 2) - (tx / scale);
+    const centerY = (imgH / 2) - (ty / scale);
+    const srcW = Math.min(imgW, stageW / scale);
+    const srcH = Math.min(imgH, stageH / scale);
+
+    const sx = Math.max(0, Math.min(imgW - srcW, centerX - srcW / 2));
+    const sy = Math.max(0, Math.min(imgH - srcH, centerY - srcH / 2));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = outW;
+    canvas.height = outH;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(probe, sx, sy, srcW, srcH, 0, 0, outW, outH);
+    const croppedDataUrl = canvas.toDataURL('image/jpeg', 0.86);
 
     if(isCatalog){
       closeEmpCropModal();
