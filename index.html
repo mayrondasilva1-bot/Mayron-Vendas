@@ -87,17 +87,20 @@ h2{font-size:16.5px;font-weight:750;margin:0 0 14px;display:flex;align-items:cen
   flex:0 0 auto;white-space:nowrap;
   background:transparent;color:var(--muted);border:1px solid transparent;
   padding:10px 14px;border-radius:11px;font-weight:700;font-size:13px;
-  transition:all .18s ease;min-height:40px;display:inline-flex;align-items:center;gap:6px;
+  transition:all .18s ease;min-height:40px;display:inline-flex;align-items:center;justify-content:center;text-align:center;gap:6px;
 }
 .tab.active{
   background:linear-gradient(135deg,#4f46e5,#6366f1);
   color:#fff;border-color:rgba(165,180,252,.45);
   box-shadow:0 4px 14px rgba(79,70,229,.45);
 }
-.tab-badge{
-  background:rgba(0,0,0,.28);padding:1px 7px;border-radius:999px;font-size:11.5px;
+.tab-badge{display:none!important}
+.kit-preset-active{
+  background:linear-gradient(135deg,#059669,#10b981)!important;
+  color:#fff!important;
+  border-color:rgba(52,211,153,.6)!important;
+  box-shadow:0 4px 14px rgba(16,185,129,.35)!important;
 }
-.tab.active .tab-badge{background:rgba(255,255,255,.22);color:#fff}
 
 .card{
   background:linear-gradient(180deg,var(--card) 0%,#131825 100%);
@@ -892,17 +895,17 @@ button:active{transform:scale(.98)}
     </div>
   </div>
 
-  <nav class="tabs" id="navTabs">
-    <button class="tab active" data-tab="calc">1. Precificações & Catálogo</button>
-    <button class="tab" data-tab="purchases">2. Compras <span class="tab-badge" id="bPurchases">0</span></button>
-    <button class="tab" data-tab="stock">3. Estoque <span class="tab-badge" id="bStock">0</span></button>
-    <button class="tab" data-tab="sales">4. Vendas <span class="tab-badge" id="bSales">0</span></button>
-    <button class="tab" data-tab="deliveries">5. Entregas <span class="tab-badge" id="bDeliveries">0</span></button>
-    <button class="tab" data-tab="dashboard">6. Painel & Backup</button>
-    <button class="tab" data-tab="audit">7. Histórico & Logs <span class="tab-badge" id="bAudit">0</span></button>
-    <button class="tab hidden" data-tab="permissions" id="tabBtnPermissions">8. Permissões <span class="tab-badge" id="bPendingUsers">0</span></button>
-    <button class="tab hidden" data-tab="employees" id="tabBtnEmployees">9. Funcionários <span class="tab-badge" id="bEmployees">0</span></button>
-    <button class="tab" data-tab="kits" id="tabBtnKits">10. Cálculo de Kits <span class="tab-badge" id="bKits">0</span></button>
+ <nav class="tabs" id="navTabs">
+    <button class="tab active" data-tab="calc">Precificações & Catálogo</button>
+    <button class="tab" data-tab="purchases">Compras<span class="tab-badge" id="bPurchases">0</span></button>
+    <button class="tab" data-tab="stock">Estoque<span class="tab-badge" id="bStock">0</span></button>
+    <button class="tab" data-tab="sales">Vendas<span class="tab-badge" id="bSales">0</span></button>
+    <button class="tab" data-tab="deliveries">Entregas<span class="tab-badge" id="bDeliveries">0</span></button>
+    <button class="tab" data-tab="dashboard">Painel & Backup</button>
+    <button class="tab" data-tab="audit">Histórico & Logs<span class="tab-badge" id="bAudit">0</span></button>
+    <button class="tab hidden" data-tab="permissions" id="tabBtnPermissions">Permissões<span class="tab-badge" id="bPendingUsers">0</span></button>
+    <button class="tab hidden" data-tab="employees" id="tabBtnEmployees">Funcionários<span class="tab-badge" id="bEmployees">0</span></button>
+    <button class="tab" data-tab="kits" id="tabBtnKits">Cálculo de Kits<span class="tab-badge" id="bKits">0</span></button>
   </nav>
 
   <!-- ==================== ABA 1: PRECIFICAÇÕES & CATÁLOGO ==================== -->
@@ -1564,25 +1567,20 @@ button:active{transform:scale(.98)}
     </div>
   </section>
 
-  <!-- ==================== ABA 10: CÁLCULO DE KITS (VENDA CASADA) ==================== -->
+<!-- ==================== ABA 10: CÁLCULO DE KITS (VENDA CASADA) ==================== -->
   <section id="tab-kits" class="hidden">
     <div class="card">
-      <h2><span class="step-num">10</span> Montagem de Kit / Venda Casada</h2>
+      <h2>Montagem de Kit / Venda Casada</h2>
       <p class="hint" style="margin-top:-6px;margin-bottom:12px">
-        Combine vários produtos do seu catálogo ou estoque para montar um kit. A entrega (quando houver) conta <strong>uma única vez</strong> no kit inteiro (nunca multiplicada por item).
+        Combine vários produtos do seu catálogo ou estoque para simular um kit. A entrega (quando houver) conta <strong>uma única vez</strong> no kit inteiro (nunca multiplicada por item).
       </p>
 
-      <div class="grid">
-        <div class="field">
-          <label>Nome do kit / promoção</label>
-          <input id="kitName" placeholder="Ex.: Kit Gamer Completo (Teclado + Mouse)" maxlength="90">
-        </div>
-        <div class="field">
-          <label>Adicionar produto ao kit</label>
-          <div style="display:flex;gap:8px;align-items:center">
-            <select id="kitProductSelect" style="flex:1"></select>
-            <button type="button" class="secondary" id="kitAddItemBtn" onclick="addKitProductItem()">+ Adicionar</button>
-          </div>
+      <div class="field">
+        <label>Adicionar produto ao kit</label>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <select id="kitProductSelect" style="flex:1;min-width:220px"></select>
+          <button type="button" class="secondary" id="kitAddItemBtn" onclick="addKitProductItem()">+ Adicionar</button>
+          <button type="button" class="danger-btn" id="kitClearBtn" onclick="clearKitSimulation()">Limpar</button>
         </div>
       </div>
 
@@ -1621,7 +1619,7 @@ button:active{transform:scale(.98)}
     </div>
 
     <div class="card">
-      <h2><span class="step-num">✓</span> Faixas de Preço, Simulação Final e Comparativo</h2>
+      <h2>Faixas de Preço, Simulação Final e Comparativo</h2>
       <div id="kitSimulationBox"></div>
     </div>
   </section>
@@ -5583,9 +5581,13 @@ if($('empRoleFilter')) $('empRoleFilter').onchange = renderEmployeesTab;
 
 let kitSelectedItems = [];
 let kitCustomPriceEdited = false;
+let kitCustomPriceValue = null;
+let kitActiveTier = 'sug';
 
 function getKitReferenceCatalog(){
-  return [...catalog].sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''), 'pt-BR'));
+  return [...catalog]
+    .filter(p => !p.noRestock)
+    .sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''), 'pt-BR'));
 }
 
 function renderKitProductOptions(){
@@ -5596,13 +5598,12 @@ function renderKitProductOptions(){
   const prev = sel.value;
   const list = getKitReferenceCatalog();
   if(!list.length){
-    sel.innerHTML = '<option value="">Cadastre produtos na Aba 1 primeiro</option>';
+    sel.innerHTML = '<option value="">Nenhum produto disponível para kit</option>';
     return;
   }
   sel.innerHTML = list.map(p => {
-    const st = getProductStats(p.id);
-    const refPrice = Number(p.chosen) || st.salePrice || (Number(p.cost)||0) * 1.6 + 9;
-    return `<option value="${p.id}">[${escHtml(p.sku)}] ${escHtml(p.name)} ${p.color?'('+escHtml(p.color)+')':''} · Est.: ${st.inStock} un. · Ref.: ${fmt(refPrice)}</option>`;
+    const label = `${escHtml(p.name || 'Produto')}${p.color ? ' — ' + escHtml(p.color) : ''}`;
+    return `<option value="${p.id}">${label}</option>`;
   }).join('');
   if(prev && sel.querySelector(`option[value="${prev}"]`)) sel.value = prev;
 }
@@ -5611,7 +5612,7 @@ function addKitProductItem(){
   const sel = $('kitProductSelect');
   const prodId = Number(sel ? sel.value : 0);
   if(!prodId) return alert('Selecione um produto cadastrado para adicionar ao kit.');
-  const prod = catalog.find(c => Number(c.id) === prodId);
+  const prod = catalog.find(c => Number(c.id) === prodId && !c.noRestock);
   if(!prod) return;
   const st = getProductStats(prodId);
   const unitCost = st.avgCost > 0 ? st.avgCost : (Number(prod.cost) || 0);
@@ -5639,9 +5640,25 @@ function addKitProductItem(){
     });
   }
   kitCustomPriceEdited = false;
+  kitCustomPriceValue = null;
+  kitActiveTier = 'sug';
   renderKitItemsList();
   calcKitSimulation();
   toast('Produto adicionado ao kit!');
+}
+
+function clearKitSimulation(){
+  kitSelectedItems = [];
+  kitCustomPriceEdited = false;
+  kitCustomPriceValue = null;
+  kitActiveTier = 'sug';
+  if($('kitTargetPct')) $('kitTargetPct').value = '60';
+  if($('kitDeliveryCost')) $('kitDeliveryCost').value = '9';
+  if($('kitPayMethod')) $('kitPayMethod').value = '5.79';
+  const sel = $('kitProductSelect');
+  if(sel && sel.options.length > 0) sel.selectedIndex = 0;
+  renderKitItemsList();
+  calcKitSimulation();
 }
 
 function updateKitItemQty(idx, delta){
@@ -5654,6 +5671,8 @@ function updateKitItemQty(idx, delta){
     item.qty = nextQty;
   }
   kitCustomPriceEdited = false;
+  kitCustomPriceValue = null;
+  kitActiveTier = 'sug';
   renderKitItemsList();
   calcKitSimulation();
 }
@@ -5661,6 +5680,8 @@ function updateKitItemQty(idx, delta){
 function removeKitItem(idx){
   kitSelectedItems.splice(idx, 1);
   kitCustomPriceEdited = false;
+  kitCustomPriceValue = null;
+  kitActiveTier = 'sug';
   renderKitItemsList();
   calcKitSimulation();
 }
@@ -5688,7 +5709,7 @@ function renderKitItemsList(){
         <div class="kit-prod-left">
           <div class="cart-thumb">${it.photo ? `<img src="${it.photo}">` : 'Foto'}</div>
           <div class="kit-prod-meta">
-            <div class="kit-prod-title">${escHtml(it.name)} ${it.color ? `(${escHtml(it.color)})` : ''} <span class="note">· [${escHtml(it.sku)}]</span></div>
+            <div class="kit-prod-title">${escHtml(it.name)} ${it.color ? `(${escHtml(it.color)})` : ''}</div>
             <div class="kit-prod-sub">Custo unit.: <strong>${fmt(liveCost)}</strong> · Preço avulso ref.: <strong>${fmt(liveRef)}</strong> · Estoque: <strong>${st.inStock} un.</strong></div>
             <div class="kit-prod-sub">Subtotal custo: <strong>${fmt(lineCost)}</strong> · Soma avulsa: <strong>${fmt(lineRef)}</strong></div>
           </div>
@@ -5704,15 +5725,7 @@ function renderKitItemsList(){
   }).join('');
 }
 
-function calcKitSimulation(){
-  const simBox = $('kitSimulationBox');
-  if(!simBox) return;
-
-  if(!kitSelectedItems.length){
-    simBox.innerHTML = '<div class="empty">Adicione pelo menos 1 produto acima para calcular preço mínimo, sugerido, teto e lucro líquido do kit.</div>';
-    return;
-  }
-
+function computeKitTiers(){
   let totalCost = 0;
   let totalAvulsoRef = 0;
   let totalUnits = 0;
@@ -5744,20 +5757,58 @@ function calcKitSimulation(){
   const feeRate = Math.max(0, Math.min(99, v('kitPayMethod')));
   const feeFactor = feeRate > 0 ? (1 - feeRate / 100) : 1;
 
-  const minProfitGoal = totalCost > 0 ? Math.max(15, Math.round(totalCost * 0.20 * 100) / 100) : 15;
-  const minPrice = (totalCost + kitDelivery + minProfitGoal) / feeFactor;
+  const baseCostWithDelivery = totalCost + kitDelivery;
+  const minProfitGoal = totalCost > 0 ? Math.max(25, Math.round(totalCost * 0.30 * 100) / 100) : 25;
+  const costFloorPrice = (baseCostWithDelivery + minProfitGoal) / feeFactor;
+  const commercialFloorPrice = totalAvulsoRef > 0 ? (totalAvulsoRef * 0.85) : costFloorPrice;
+  const minPrice = Math.max(costFloorPrice, commercialFloorPrice);
 
   const productWithMarkup = totalCost * (1 + targetPct / 100);
-  const suggestedPrice = Math.max(minPrice, (productWithMarkup + kitDelivery) / feeFactor);
+  const rawSuggested = Math.max(minPrice, (productWithMarkup + kitDelivery) / feeFactor);
+  const suggestedPrice = totalAvulsoRef > 0 ? Math.min(Math.max(minPrice, totalAvulsoRef * 0.925), Math.max(minPrice, rawSuggested)) : rawSuggested;
 
-  const bundleDiscountFactor = totalUnits >= 2 ? 0.95 : 0.98;
+  const bundleDiscountFactor = totalUnits >= 2 ? 0.96 : 0.98;
   const highPrice = Math.max(suggestedPrice, totalAvulsoRef * bundleDiscountFactor);
 
-  const customInput = $('kitFinalPriceInput');
+  return {
+    linesDetail,
+    totalCost,
+    totalAvulsoRef,
+    totalUnits,
+    stockShortage,
+    targetPct,
+    kitDelivery,
+    feeRate,
+    minProfitGoal,
+    minPrice,
+    suggestedPrice,
+    highPrice
+  };
+}
+
+function calcKitSimulation(){
+  const simBox = $('kitSimulationBox');
+  if(!simBox) return;
+
+  if(!kitSelectedItems.length){
+    simBox.innerHTML = '<div class="empty">Adicione pelo menos 1 produto acima para calcular preço mínimo, sugerido, teto e lucro líquido do kit.</div>';
+    return;
+  }
+
+  const data = computeKitTiers();
+  const {
+    linesDetail, totalCost, totalAvulsoRef, totalUnits, stockShortage,
+    targetPct, kitDelivery, feeRate, minProfitGoal, minPrice, suggestedPrice, highPrice
+  } = data;
+
   let chosenPrice = suggestedPrice;
-  if(customInput && kitCustomPriceEdited){
-    const rawNum = parseFloat(String(customInput.value || '').replace(',', '.').trim());
-    chosenPrice = Number.isFinite(rawNum) && rawNum >= 0 ? rawNum : 0;
+  if(kitActiveTier === 'min') chosenPrice = minPrice;
+  else if(kitActiveTier === 'high') chosenPrice = highPrice;
+  else if(kitActiveTier === 'custom' && kitCustomPriceEdited && Number.isFinite(kitCustomPriceValue) && kitCustomPriceValue >= 0){
+    chosenPrice = kitCustomPriceValue;
+  }else{
+    kitActiveTier = 'sug';
+    chosenPrice = suggestedPrice;
   }
 
   const feeAmount = chosenPrice * (feeRate / 100);
@@ -5766,31 +5817,39 @@ function calcKitSimulation(){
   const netProfitPickup = netReceived - totalCost;
   const netMarginPct = chosenPrice > 0 ? (netProfitDelivery / chosenPrice) * 100 : 0;
   const diffVsAvulso = chosenPrice - totalAvulsoRef;
+  const discountReais = Math.max(0, totalAvulsoRef - chosenPrice);
+  const discountPct = totalAvulsoRef > 0 ? (discountReais / totalAvulsoRef) * 100 : 0;
+
+  const sugDiscountReais = Math.max(0, totalAvulsoRef - suggestedPrice);
+  const sugDiscountPct = totalAvulsoRef > 0 ? (sugDiscountReais / totalAvulsoRef) * 100 : 0;
 
   let zoneStatus = 'Equilibrado';
   let zoneCls = 'c-good';
   let zoneMsg = 'Preço dentro da faixa recomendada, com giro saudável e lucro líquido positivo.';
-  if(chosenPrice < minPrice){
+  if(chosenPrice + 0.005 < minPrice){
     zoneStatus = 'Abaixo do Mínimo';
     zoneCls = 'c-bad';
-    zoneMsg = `Atenção: abaixo de ${fmt(minPrice)} a margem fica apertada ou gera prejuízo após taxa (${pc(feeRate)}) e entrega (${fmt(kitDelivery)}).`;
-  }else if(chosenPrice > highPrice){
+    zoneMsg = `Atenção: abaixo de ${fmt(minPrice)} a margem fica apertada após taxa (${pc(feeRate)}) e entrega (${fmt(kitDelivery)}).`;
+  }else if(chosenPrice - 0.005 > highPrice){
     zoneStatus = 'Acima do Teto Sugerido';
     zoneCls = 'c-warn';
     zoneMsg = `Atenção: acima de ${fmt(highPrice)} o kit fica próximo ou acima da soma avulsa (${fmt(totalAvulsoRef)}), podendo demorar mais para vender.`;
   }
+
+  const activeEl = document.activeElement;
+  const preserveInputFocus = activeEl && activeEl.id === 'kitFinalPriceInput';
 
   simBox.innerHTML = `
     <div class="kit-tier-grid">
       <div class="kit-tier min">
         <div class="t-tag">1. Preço Mínimo do Kit</div>
         <div class="t-val">${fmt(minPrice)}</div>
-        <div class="note">Limite para não perder margem/lucro (inclui custo ${fmt(totalCost)}, entrega única ${fmt(kitDelivery)}, taxa ${pc(feeRate)} e meta mínima ${fmt(minProfitGoal)}).</div>
+        <div class="note">Piso seguro para não perder margem/lucro (custo ${fmt(totalCost)}, entrega única ${fmt(kitDelivery)}, taxa ${pc(feeRate)} e piso comercial do combo).</div>
       </div>
       <div class="kit-tier sug">
         <div class="t-tag">2. Preço Sugerido do Kit</div>
         <div class="t-val">${fmt(suggestedPrice)}</div>
-        <div class="note">Equilíbrio entre vender bem e manter margem/acréscimo de ${targetPct.toFixed(1).replace('.', ',')}% com entrega única de ${fmt(kitDelivery)}.</div>
+        <div class="note">Desconto de <strong>${sugDiscountPct.toFixed(1).replace('.', ',')}%</strong> (${fmt(sugDiscountReais)}) sobre o avulso de ${fmt(totalAvulsoRef)} · margem alvo ${targetPct.toFixed(1).replace('.', '%')}%.</div>
       </div>
       <div class="kit-tier high">
         <div class="t-tag">3. Preço Alto / Teto</div>
@@ -5805,9 +5864,9 @@ function calcKitSimulation(){
       <label>Escolha / digite o preço final do kit (R$)</label>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <input id="kitFinalPriceInput" type="number" min="0" step=".01" value="${chosenPrice.toFixed(2)}" oninput="onKitFinalPriceChange(this.value)" style="max-width:240px">
-        <button type="button" class="secondary" onclick="applyKitPresetPrice(${minPrice.toFixed(2)})">Usar Mínimo (${fmt(minPrice)})</button>
-        <button type="button" class="copy-btn" onclick="applyKitPresetPrice(${suggestedPrice.toFixed(2)})">Usar Sugerido (${fmt(suggestedPrice)})</button>
-        <button type="button" class="secondary" onclick="applyKitPresetPrice(${highPrice.toFixed(2)})">Usar Teto (${fmt(highPrice)})</button>
+        <button type="button" class="secondary ${kitActiveTier === 'min' ? 'kit-preset-active' : ''}" onclick="applyKitPresetPrice('min', ${minPrice.toFixed(2)})">Usar Mínimo (${fmt(minPrice)})</button>
+        <button type="button" class="secondary ${kitActiveTier === 'sug' ? 'kit-preset-active' : ''}" onclick="applyKitPresetPrice('sug', ${suggestedPrice.toFixed(2)})">Usar Sugerido (${fmt(suggestedPrice)})</button>
+        <button type="button" class="secondary ${kitActiveTier === 'high' ? 'kit-preset-active' : ''}" onclick="applyKitPresetPrice('high', ${highPrice.toFixed(2)})">Usar Teto (${fmt(highPrice)})</button>
       </div>
     </div>
 
@@ -5832,7 +5891,7 @@ function calcKitSimulation(){
         <div class="row"><span>Soma dos custos dos itens</span><strong>${fmt(totalCost)}</strong></div>
         <div class="row"><span>Entrega única do kit (não soma por item)</span><strong>${fmt(kitDelivery)}</strong></div>
         <div class="row"><span>Soma avulsa de referência dos itens</span><strong>${fmt(totalAvulsoRef)}</strong></div>
-        <div class="row"><span>Economia / diferença vs. avulso</span><strong class="${diffVsAvulso <= 0 ? 'c-good' : 'c-warn'}">${diffVsAvulso <= 0 ? 'Desconto de ' + fmt(Math.abs(diffVsAvulso)) : '+' + fmt(diffVsAvulso) + ' acima do avulso'}</strong></div>
+        <div class="row"><span>Desconto / diferença vs. avulso</span><strong class="${diffVsAvulso <= 0 ? 'c-good' : 'c-warn'}">${diffVsAvulso <= 0 ? `Desconto de ${discountPct.toFixed(1).replace('.', ',')}% (${fmt(discountReais)})` : '+' + fmt(diffVsAvulso) + ' acima do avulso'}</strong></div>
         <div class="row"><span>Taxa da forma de pagamento (${pc(feeRate)})</span><strong class="c-warn">− ${fmt(feeAmount)}</strong></div>
         <div class="row"><span>Valor líquido recebido após taxa</span><strong>${fmt(netReceived)}</strong></div>
         <div class="row"><span>Margem líquida (com entrega)</span><strong class="${netMarginPct < 0 ? 'c-bad' : (netMarginPct < 12 ? 'c-warn' : 'c-good')}">${pc(netMarginPct)}</strong></div>
@@ -5868,66 +5927,63 @@ function calcKitSimulation(){
       </table>
     </div>
   `;
-}
 
+  if(preserveInputFocus){
+    const newInp = $('kitFinalPriceInput');
+    if(newInp){
+      newInp.focus();
+      const len = newInp.value.length;
+      try{ newInp.setSelectionRange(len, len); }catch(e){}
+    }
+  }
+}
 
 function copyKitSummary(){
   if(!kitSelectedItems.length) return alert('Adicione itens ao kit primeiro.');
-  const kitTitle = ($('kitName')?.value || '').trim() || 'Kit Promocional';
-  const kitDelivery = Math.max(0, v('kitDeliveryCost'));
-  const feeRate = Math.max(0, Math.min(99, v('kitPayMethod')));
-  const customInput = $('kitFinalPriceInput');
-  let totalCost = 0, totalAvulsoRef = 0, totalUnits = 0;
+  const data = computeKitTiers();
+  const { totalCost, totalAvulsoRef, kitDelivery, feeRate, minPrice, suggestedPrice, highPrice } = data;
   const itemLines = kitSelectedItems.map(it => {
     const prod = catalog.find(c => Number(c.id) === Number(it.productId));
     const st = getProductStats(it.productId);
     const q = Number(it.qty) || 1;
     const uCost = st.avgCost > 0 ? st.avgCost : (Number(it.unitCost) || 0);
     const uRef = (prod && Number(prod.chosen) > 0) ? Number(prod.chosen) : (Number(it.refUnitPrice) || 0);
-    totalUnits += q;
-    totalCost += uCost * q;
-    totalAvulsoRef += uRef * q;
     const labelName = (prod?.name || it.name) + ((prod?.color || it.color) ? ` (${prod?.color || it.color})` : '');
     return `• ${q}x ${labelName} — Avulso ref.: ${fmt(uRef * q)}`;
   });
-  const targetPct = Math.max(0, v('kitTargetPct'));
-  const feeFactor = feeRate > 0 ? (1 - feeRate / 100) : 1;
-  const minProfitGoal = totalCost > 0 ? Math.max(15, Math.round(totalCost * 0.20 * 100) / 100) : 15;
-  const minPrice = (totalCost + kitDelivery + minProfitGoal) / feeFactor;
-  const suggestedPrice = Math.max(minPrice, (totalCost * (1 + targetPct / 100) + kitDelivery) / feeFactor);
   let finalPrice = suggestedPrice;
-  if(customInput){
-    const parsed = parseFloat(String(customInput.value || '').replace(',', '.').trim());
-    if(Number.isFinite(parsed) && parsed >= 0) finalPrice = parsed;
+  if(kitActiveTier === 'min') finalPrice = minPrice;
+  else if(kitActiveTier === 'high') finalPrice = highPrice;
+  else if(kitActiveTier === 'custom' && kitCustomPriceEdited && Number.isFinite(kitCustomPriceValue) && kitCustomPriceValue >= 0){
+    finalPrice = kitCustomPriceValue;
   }
+  const discountReais = Math.max(0, totalAvulsoRef - finalPrice);
+  const discountPct = totalAvulsoRef > 0 ? (discountReais / totalAvulsoRef) * 100 : 0;
   const netReceived = finalPrice * (1 - feeRate / 100);
   const netProfitDeliv = netReceived - totalCost - kitDelivery;
   const txt = [
-    `📦 *${kitTitle}*`,
+    `📦 *Simulação de Kit*`,
     ...itemLines,
     `🚚 Entrega única do kit: ${fmt(kitDelivery)}`,
-    `💰 Preço do kit: ${fmt(finalPrice)} (Avulso ref.: ${fmt(totalAvulsoRef)})`,
+    `💰 Preço do kit: ${fmt(finalPrice)} (Avulso ref.: ${fmt(totalAvulsoRef)} · Desconto de ${discountPct.toFixed(1).replace('.', ',')}% / ${fmt(discountReais)})`,
     `✅ Lucro líquido (com entrega): ${fmt(netProfitDeliv)}`
   ].join('\n');
   copyTextSafe(txt, 'Resumo do kit copiado!');
 }
 
 function onKitFinalPriceChange(val){
+  const parsed = parseFloat(String(val || '').replace(',', '.').trim());
   kitCustomPriceEdited = true;
+  kitCustomPriceValue = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+  kitActiveTier = 'custom';
   calcKitSimulation();
-  const inp = $('kitFinalPriceInput');
-  if(inp && document.activeElement !== inp){
-    inp.value = val;
-  }
 }
 
-function applyKitPresetPrice(numVal){
-  kitCustomPriceEdited = true;
+function applyKitPresetPrice(tier, numVal){
+  kitActiveTier = tier;
+  kitCustomPriceEdited = false;
+  kitCustomPriceValue = Number(numVal || 0);
   calcKitSimulation();
-  const inp = $('kitFinalPriceInput');
-  if(inp){
-    inp.value = Number(numVal || 0).toFixed(2);
-  }
 }
 
 /* ==================== REFRESH GERAL ==================== */
